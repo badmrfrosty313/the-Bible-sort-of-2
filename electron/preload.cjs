@@ -1,2 +1,5 @@
 const { contextBridge, ipcRenderer } = require('electron');
-contextBridge.exposeInMainWorld('electron', { quit: () => ipcRenderer.send('quit') });
+contextBridge.exposeInMainWorld('electron', {
+  quit: () => ipcRenderer.send('quit'),
+  fullscreen: () => ipcRenderer.send('fullscreen'),
+});

@@ -1,0 +1,74 @@
+name: Build, test & publish
+on:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+        env: { ELECTRON_SKIP_BINARY_DOWNLOAD: '1' }
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Publish web build to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          publish_branch: gh-pages
+          force_orphan: true
+          commit_message: 'Deploy ${{ github.sha }}'
+      - uses: actions/upload-artifact@v4
+        with: { name: web-build, path: dist, retention-days: 14 }
+
+  windows:
+    runs-on: windows-latest
+    needs: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run dist:win
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - name: List release files
+        shell: bash
+        run: ls -la release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-build
+          path: |
+            release/*.exe
+            release/*.zip
+          retention-days: 30
+      - name: Update the "Genesis alpha" prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: genesis-alpha
+          name: Genesis alpha (latest build)
+          prerelease: true
+          target_commitish: ${{ github.sha }}
+          body: |
+            Latest automated build of **The Bible... Sort Of — Genesis** (alpha), from commit ${{ github.sha }}.
+
+            **Windows:** download `TheBibleSortOf-Portable.exe` and run it (no install needed),
+            or download the `.zip`, extract it, and run `The Bible Sort Of.exe`.
+            The build is unsigned, so Windows SmartScreen may warn: choose *More info → Run anyway*.
+
+            **Browser:** https://badmrfrosty313.github.io/the-Bible-sort-of-2/
+          files: |
+            release/*.exe
+            release/*.zip
