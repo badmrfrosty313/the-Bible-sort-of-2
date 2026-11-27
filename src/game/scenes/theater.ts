@@ -16,7 +16,7 @@ export class TheaterArt {
   curtain = 1; // 1 closed .. 0 open
   spot = 0.6;
   buttonGlow = 0;
-  god: Figure = { spec: GOD, x: 494, y: 238, dir: 'side', flip: true, action: 'none', eyes: 'open', mouth: 'closed', walking: false, rot: 0, visible: true, hold: 'mug' };
+  god: Figure = { spec: GOD, x: 494, y: 226, dir: 'side', flip: true, action: 'none', eyes: 'open', mouth: 'closed', walking: false, rot: 0, visible: true, hold: 'mug' };
   beach = new BeachArt();
   screenContent: ((ctx: CanvasRenderingContext2D) => void) | null = null;
 

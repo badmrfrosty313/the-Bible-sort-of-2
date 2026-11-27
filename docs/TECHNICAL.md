@@ -66,6 +66,30 @@ npm run build        # static build in dist/
 node tools/autoplay.mjs out/   # full automated Genesis playthrough (needs dev server)
 ```
 
+## Tooling
+
+| Tool | Purpose |
+|---|---|
+| `tests/e2e/suite.mjs` | 22 end-to-end tests in Chromium (saves, branches, collision/reachability, rebinding...) |
+| `tools/autoplay.mjs` | fast full playthrough, screenshots at key beats (runs in CI) |
+| `tools/realtime.mjs` | human-pace playthrough to measure honest play length |
+| `tools/capture_all.mjs` | 1920×1080 screenshots of every major scene → `docs/screens/` |
+| `tools/record.mjs` | frame-exact canvas recorder → crisp GIF/MP4 (nearest-neighbour) |
+| `tools/perf2.mjs` | CPU ms per frame (update/render, avg & p95) per scene |
+| `tools/make_icon.mjs` | renders the app icon from the game's own God portrait |
+| `tools/make_artifact.mjs` | single-file HTML build (bundle inlined) for hosted browser play |
+
+## Desktop build
+
+`electron/main.cjs` serves `dist/` over a privileged `app://` scheme, so ES modules and localStorage
+(saves) work exactly as on the web. F11 or Alt+Enter toggles fullscreen. `npm run dist:win` builds
+a portable `.exe` and a `.zip` with electron-builder. CI does this on a Windows runner.
+
+## Terrain cache
+
+`World` caches painted terrain (ground canvas, water frames, masks) by seed. The title screen and
+Creation pre-build Eden in the background (`prewarm`), so entering Eden takes about 20 ms instead of about 500 ms.
+
 Dev URL parameters: `?scene=eden&arg=eden_naming` (jump to a scene/checkpoint),
 `?fast` (accelerate text and waits), `?fresh` (in-memory storage),
 `?gallery`, `?gallery=animals|portraits|portraits2|eden` (art galleries / full map).
