@@ -20,6 +20,7 @@ async function readUntil(pred, choices = [], timeout = 4 * 60000) {
   while (Date.now() - t0 < timeout) {
     const s = await st();
     if (await pred(s)) return s;
+    if (await page.evaluate(() => window.__game.game.overlays.length)) { await page.waitForTimeout(1200); await press('cancel'); continue; }
     if (s.choice) { await page.waitForTimeout(1500); const c = choices.length ? choices.shift() : 0; for (let i = 0; i < c; i++) await press('down'); await press('confirm'); continue; }
     if (s.line && s.done) { await page.waitForTimeout(Math.max(500, (s.chars / 15) * 1000)); await press('confirm'); continue; }
     await page.waitForTimeout(80);
@@ -39,6 +40,15 @@ async function interact(id, choices = []) {
   await readUntil((s) => !s.busy, [...choices]);
 }
 
+const segment = process.env.SEGMENT === 'afterrock';
+if (segment) {
+  // resume from the measured point where the Rock conversation ends (story state reproduced)
+  await page.goto(base + '?scene=eden&arg=eden_explore&fresh');
+  await page.waitForFunction(() => window.__game?.game.scene?.name === 'eden');
+  await page.evaluate(() => { const G = window.__game.G; for (const k of ['introDone', 'rockSeen', 'rockDone', 'cowMet', 'turtleMet', 'talked_cow', 'talked_turtle', 'talked_rock', 'ateStick']) G.set(k); G.set('explored', 3); G.set('stickTimes', 1); });
+  mark('segment start (after the Rock; add 12.3 min measured in the full run)');
+}
+if (!segment) {
 await page.goto(base + '?scene=coldopen&fresh');
 await page.waitForFunction(() => window.__game?.game.scene);
 mark('start: cold open');
@@ -74,8 +84,9 @@ if (curious) for (const id of ['puddle', 'tree', 'sign', 'apple3', 'flowers2']) 
 await interact('cow'); await interact('turtle');
 if (curious) for (const id of ['stick', 'hole', 'mushrooms', 'boulder']) await interact(id);
 await interact('rock', [0, 0, 1, 0, 0, 1]); mark('rock conversation finished');
+}
 await interact('lion'); await interact('elephant');
-if (curious) for (const id of ['pond', 'falls', 'bush', 'duck0', 'willow']) await interact(id);
+if (curious) { for (const id of ['pond', 'falls', 'duck0', 'willow']) await interact(id); await interact('bush', [1]); }
 await interact('eagle');
 await interact('god');
 await readUntil((s) => s.phase === 'naming' && !s.busy && !s.line);
