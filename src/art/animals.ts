@@ -3,11 +3,11 @@
 import { PixelCanvas, hex, shade, RGBA, mix } from '../engine/gfx';
 import { cached, Img } from './sprites';
 
-export type AnimalKind = 'cow' | 'lion' | 'elephant' | 'unicorn' | 'turtle' | 'eagle' | 'serpent' | 'rabbit' | 'duck' | 'frog' | 'platypus' | 'sheep';
+export type AnimalKind = 'cherub' | 'cow' | 'lion' | 'elephant' | 'unicorn' | 'turtle' | 'eagle' | 'serpent' | 'rabbit' | 'duck' | 'frog' | 'platypus' | 'sheep';
 export interface AnimalFrame { walking: boolean; frame: number; state?: string }
 
 export const ANIMAL_SIZE: Record<AnimalKind, [number, number]> = {
-  cow: [40, 32], lion: [40, 32], elephant: [56, 46], unicorn: [40, 38], turtle: [20, 12], eagle: [24, 22],
+  cherub: [30, 34], cow: [40, 32], lion: [40, 32], elephant: [56, 46], unicorn: [40, 38], turtle: [20, 12], eagle: [24, 22],
   serpent: [30, 34], rabbit: [14, 13], duck: [14, 13], frog: [11, 8], platypus: [22, 11], sheep: [26, 22],
 };
 
@@ -64,6 +64,26 @@ export function drawAnimal(kind: AnimalKind, f: AnimalFrame): PixelCanvas {
   const st = f.state ?? '';
   const ground = h - 1;
   switch (kind) {
+    case 'cherub': {
+      // a small, chubby, extremely professional angel with a flaming sword
+      const skin = hex('#f4c8a0'), wing = hex('#fbf6ff');
+      const hov = Math.round(Math.sin(f.frame * 0.8) * 1);
+      const flap = f.frame % 2;
+      pc.poly([[10, 12 + hov], [1, 6 - flap * 2 + hov], [3, 16 + hov]], wing);
+      pc.poly([[14, 12 + hov], [23, 6 - flap * 2 + hov], [21, 16 + hov]], shade(wing, 0.12));
+      pc.ellipse(12, 20 + hov, 5, 6, hex('#fbf6ee'), 0.2); // little robe
+      pc.ellipse(12, 10 + hov, 4.5, 4.5, skin, 0.2);
+      pc.px(11, 10 + hov, INK); pc.px(14, 10 + hov, INK); pc.px(12, 12 + hov, hex('#c06050'));
+      pc.hline(9, 15, 7 + hov, hex('#f8e070'));
+      pc.ellipse(12, 3 + hov, 4, 1.2, hex('#ffe060'));
+      // flaming sword
+      pc.stroke(17, 20 + hov, 24, 9 + hov, 0.6, hex('#c8c8d8'));
+      pc.rect(16, 20 + hov, 3, 1, hex('#8a6a3a'));
+      const fl = [hex('#fff2a0'), hex('#ffb040'), hex('#ff6a2a')];
+      for (let i = 0; i < 5; i++) pc.disc(19 + i * 1.5 + ((f.frame + i) % 2), 15 - i * 2 + hov - ((f.frame + i) % 3), 1.6 - i * 0.15, fl[(i + f.frame) % 3]);
+      pc.disc(15, 19 + hov, 1.2, skin);
+      break;
+    }
     case 'cow': {
       const q: Quad = { bodyC: hex('#f2ece0'), legC: hex('#e6dccb'), hoof: hex('#3a2a2a'), bodyX: 18, bodyY: 17, bodyRx: 12, bodyRy: 7, legLen: 8, legW: 3,
         patches: [[-5, -2, 4, 3], [4, 1, 3, 3], [8, -4, 2, 2]], patchC: hex('#3b2f36'), belly: hex('#d8ccbc') };

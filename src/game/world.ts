@@ -177,9 +177,10 @@ export class World {
         if (dd >= 3 && dd < 5 && dither(x, y) > 0.5) c = mix(shallow, mid, 0.5);
         if (dd >= 9 && dd < 12 && dither(x, y) > 0.5) c = mix(mid, deep, 0.5);
         // moving ripples
-        const r = Math.sin(x * 0.35 + y * 0.9 + ph + noise2(x / 18, y / 18, 2) * 6);
-        if (r > 0.93 && dd > 2) c = glint;
-        else if (r > 0.8 && dd > 2) c = mix(c, glint, 0.35);
+        const nA = noise2(x / 5, y / 2.5, 2), nB = noise2(x / 23, y / 11, 3);
+        const r = Math.sin(ph + nA * 14 + nB * 6);
+        if (dd > 2 && nA > 0.62 && r > 0.85) c = glint;
+        else if (dd > 2 && nB > 0.55 && Math.sin(ph + x * 0.12 + nB * 9) > 0.92) c = mix(c, glint, 0.45);
         // animated foam at the shoreline
         if (dd === 1 && Math.sin(x * 0.7 + y * 0.5 + ph * 2) > -0.2) c = foam;
         else if (dd === 2 && Math.sin(x * 0.5 - y * 0.6 + ph * 2) > 0.6) c = mix(foam, shallow, 0.4);

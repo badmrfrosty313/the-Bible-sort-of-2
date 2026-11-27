@@ -13,6 +13,23 @@ export function runGallery(canvas: HTMLCanvasElement, page: string) {
   ctx.fillStyle = '#6aa04a';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   if (draw) { draw(ctx); return; }
+  if (page === 'eden') {
+    import('./game/scenes/eden_map').then(({ buildEden, EDEN_W, EDEN_H }) => {
+      const w = buildEden();
+      canvas.width = EDEN_W; canvas.height = EDEN_H;
+      canvas.style.width = EDEN_W + 'px'; canvas.style.height = EDEN_H + 'px';
+      const big = canvas.getContext('2d')!;
+      const tmp = document.createElement('canvas'); tmp.width = 480; tmp.height = 270;
+      const tctx = tmp.getContext('2d')!;
+      for (let y = 0; y < EDEN_H; y += 270) for (let x = 0; x < EDEN_W; x += 480) {
+        w.cam.x = Math.min(x, EDEN_W - 480); w.cam.y = Math.min(y, EDEN_H - 270);
+        w.draw(tctx);
+        big.drawImage(tmp, w.cam.x, w.cam.y);
+      }
+      (window as any).__ready = true;
+    });
+    return;
+  }
   if (page === 'portraits') {
     const ids: PortraitId[] = ['god', 'adam', 'eve', 'serpent'];
     ids.forEach((id, row) => EXPRESSIONS.slice(0, 9).forEach((ex, i) => { ctx.fillStyle = '#3a2a4a'; ctx.fillRect(2 + i * 52, 2 + row * 52, 50, 50); ctx.drawImage(portrait(id, ex, false)!, 3 + i * 52, 3 + row * 52); }));

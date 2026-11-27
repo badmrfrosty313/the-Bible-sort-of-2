@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const [out] = process.argv.slice(2);
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+page.on('pageerror', (e) => console.log('pageerror:', e.message));
+page.on('console', (m) => { if (m.type() === 'error') console.log('console:', m.text()); });
+await page.goto('http://127.0.0.1:5173/?gallery=eden');
+await page.waitForFunction(() => window.__ready, null, { timeout: 30000 });
+await page.locator('canvas').screenshot({ path: out });
+await browser.close();

@@ -80,6 +80,7 @@ interface Choice {
   onTimeout?: () => void;
   t: number;
   title?: string;
+  left?: boolean;
 }
 
 export class Dialogue {
@@ -105,9 +106,9 @@ export class Dialogue {
     });
   }
 
-  choose(options: string[], opts: { timeout?: number; onTimeout?: () => void; title?: string } = {}): Promise<number> {
+  choose(options: string[], opts: { timeout?: number; onTimeout?: () => void; title?: string; left?: boolean } = {}): Promise<number> {
     return new Promise((resolve) => {
-      this.choice = { options, index: 0, resolve, timeout: opts.timeout, onTimeout: opts.onTimeout, t: 0, title: opts.title };
+      this.choice = { options, index: 0, resolve, timeout: opts.timeout, onTimeout: opts.onTimeout, t: 0, title: opts.title, left: opts.left };
     });
   }
 
@@ -223,7 +224,7 @@ export class Dialogue {
   private drawChoice(ctx: CanvasRenderingContext2D, c: Choice) {
     const w = Math.max(...c.options.map((o) => textWidth(o)), c.title ? textWidth(c.title) : 0) + 30;
     const h = c.options.length * 13 + 12 + (c.title ? 12 : 0);
-    const x = W - w - 14;
+    const x = c.left ? 14 : W - w - 14;
     const y = H - 82 - h;
     panel(ctx, x, y, w, h);
     let oy = y + 8;

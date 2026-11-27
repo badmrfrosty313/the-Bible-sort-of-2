@@ -28,7 +28,8 @@ export abstract class StoryScene implements Scene {
   enter() {
     this.clock = new Clock();
     this.started = true;
-    this.run().catch((e) => G.game.report(e));
+    this.busy = true;
+    this.run().catch((e) => G.game.report(e)).finally(() => { this.busy = false; });
   }
   exit() { this.clock.cancel(); }
 

@@ -1,6 +1,6 @@
 // Environment art: trees, bushes, props, terrain painting. All procedural.
 
-import { PixelCanvas, hex, shade, mix, rng, RGBA, fbm, dither } from '../engine/gfx';
+import { PixelCanvas, hex, shade, mix, rng, RGBA, fbm, dither, noise2 } from '../engine/gfx';
 import { cached, Img } from './sprites';
 import { drawRockShape } from './portraits';
 
@@ -33,9 +33,11 @@ function canopy(pc: PixelCanvas, seed: number, cx: number, cy: number, r: number
         if (l > 0.55) continue; // let dark pass show through at the bottom of each cluster
         if (l < -0.45) c = light;
         if (l < -0.85 && d > 0.2) c = hi;
-        // leaf texture via dither
-        if (l > 0.2 && dither(x, y) > 0.6) c = dark;
-        if (l < -0.2 && dither(x + 1, y) > 0.85) c = hi;
+        // leaf texture: small clumps from value noise (no regular grid patterns)
+        const lv = noise2(x / 2.2, y / 1.8, seed);
+        if (l > 0.15 && lv > 0.62) c = dark;
+        else if (l > -0.25 && lv > 0.8) c = shade(mid, 0.18);
+        if (l < -0.2 && lv < 0.18) c = hi;
         pc.px(x, y, c);
       }
   }
@@ -177,7 +179,7 @@ export function tree(kind: TreeKind, seed: number, frame: number): Img {
   });
 }
 
-export type PropKind = 'bush' | 'berrybush' | 'rock' | 'smallrock' | 'theRock' | 'log' | 'stump' | 'stick' | 'mushrooms' | 'sign' | 'reeds' | 'lily' | 'puddle' | 'flowerbed' | 'burningbush' | 'boulder' | 'nest' | 'hole' | 'chair' | 'mug' | 'lever';
+export type PropKind = 'bush' | 'berrybush' | 'rock' | 'smallrock' | 'theRock' | 'log' | 'stump' | 'stick' | 'mushrooms' | 'sign' | 'reeds' | 'lily' | 'puddle' | 'flowerbed' | 'burningbush' | 'boulder' | 'nest' | 'hole' | 'chair' | 'mug' | 'lever' | 'stagedoor';
 
 export function prop(kind: PropKind, seed = 1, frame = 0): Img {
   const f = frame % 4;
@@ -307,6 +309,17 @@ export function prop(kind: PropKind, seed = 1, frame = 0): Img {
         pc = new PixelCanvas(8, 8);
         pc.rect(1, 1, 5, 6, hex('#fbf6ee')); pc.rect(6, 2, 1, 1, hex('#fbf6ee')); pc.rect(7, 3, 1, 2, hex('#fbf6ee')); pc.px(6, 5, hex('#fbf6ee'));
         pc.rect(2, 3, 3, 2, hex('#d84a3a')); pc.hline(1, 5, 1, hex('#6a4430'));
+        break;
+      }
+      case 'stagedoor': {
+        pc = new PixelCanvas(24, 40);
+        const fr = hex('#5a3420'), dr = hex('#8a5230'), drD = hex('#6a3e24');
+        pc.rect(1, 2, 22, 38, fr); pc.rect(3, 4, 18, 36, dr);
+        pc.rect(5, 7, 14, 12, drD); pc.rect(5, 22, 14, 15, drD);
+        pc.disc(18, 24, 1.3, hex('#e0b04a'));
+        pc.rect(6, 0, 12, 5, hex('#e0b04a')); pc.hline(7, 16, 2, hex('#7a5420'));
+        // a little gold star
+        pc.px(12, 12, hex('#ffe060')); pc.px(11, 13, hex('#ffe060')); pc.px(13, 13, hex('#ffe060')); pc.px(12, 14, hex('#ffe060')); pc.px(12, 13, hex('#fff6c0'));
         break;
       }
       case 'lever': {

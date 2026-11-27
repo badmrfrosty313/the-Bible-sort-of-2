@@ -4,7 +4,7 @@
 import { PixelCanvas, hex, shade, mix, RGBA } from '../engine/gfx';
 
 export type Dir = 'down' | 'up' | 'side';
-export type Coverage = 'mosaic' | 'censor' | 'leaves' | 'robe';
+export type Coverage = 'mosaic' | 'censor' | 'leaves' | 'robe' | 'tunic';
 export type Action =
   | 'none' | 'point' | 'thumbsup' | 'armsup' | 'crouch' | 'sit' | 'hold' | 'cover' | 'shrug'
   | 'wave' | 'facepalm' | 'sip' | 'eat' | 'hands' | 'kneel' | 'stare-hand' | 'chair' | 'chair-sip' | 'lie';
@@ -326,6 +326,14 @@ export function drawHuman(spec: HumanSpec, pose: Pose): PixelCanvas {
       const bar = hex('#0c0a10');
       pc.rect(cx - 5, hipTop, 10, 5, bar);
       if (eve && pose.dir !== 'up') pc.rect(cx - 5, Math.round(shoulderY + 3), 10, 3, bar);
+    } else if (spec.coverage === 'tunic') {
+      const fur = hex('#8a5a34'), furD = hex('#6a3e22'), furL = hex('#b0804e');
+      const top = Math.round(shoulderY + 2), bot = hipTop + 7;
+      const half = pose.dir === 'side' ? 4 : 5;
+      pc.poly([[cx - half + 1, top], [cx + half - 1, top], [cx + half + 1, bot], [cx - half - 1, bot]], fur);
+      for (let y = top; y <= bot; y++) { pc.px(cx + half - 1 + (y - top) / (bot - top) * 2, y, furD); if (y % 3 === 0) pc.px(cx - 1 + ((y * 5) % 3), y, furL); }
+      for (let x = cx - half - 1; x <= cx + half + 1; x += 2) pc.px(x, bot + 1, furD);
+      if (pose.dir !== 'side') { pc.px(cx - 3, top, hex('#e0c080')); pc.px(cx + 3, top + 1, hex('#e0c080')); }
     } else if (spec.coverage === 'leaves') {
       // leaf skirt
       const y0 = hipTop;
