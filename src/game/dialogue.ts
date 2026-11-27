@@ -141,6 +141,7 @@ export class Dialogue {
     const total = page.reduce((a, ln) => a + ln.length, 0);
     const speed = G.settings.textSpeed >= 9 ? 9999 : 42 * G.settings.textSpeed * (l.opts.speed ?? 1) * (G.fast ? 50 : 1);
     if (!l.done) {
+      if (!Number.isFinite(l.timer)) l.timer = 0;
       if (skipping) l.shown = total;
       l.timer -= dt;
       while (l.timer <= 0 && l.shown < total) {

@@ -15,7 +15,7 @@ const mark = (label) => { const m = (Date.now() - T0) / 60000; marks.push([label
 const press = async (a, ms = 60) => { await page.evaluate((x) => window.__game.press(x, true), a); await page.waitForTimeout(ms); await page.evaluate((x) => window.__game.press(x, false), a); await page.waitForTimeout(30); };
 const st = () => page.evaluate(() => { const s = window.__game.game.scene; const l = s.dlg?.line; return { name: s.name, phase: s.phase, busy: s.busy, choice: s.dlg?.choice?.options?.length ?? 0, line: !!l, done: l?.done ?? false, chars: l ? l.glyphs.length : 0, fade: s.fade ?? 0 }; });
 // human-like reader: wait until the line is fully typed, read it, then advance
-async function readUntil(pred, choices = [], timeout = 20 * 60000) {
+async function readUntil(pred, choices = [], timeout = 4 * 60000) {
   const t0 = Date.now();
   while (Date.now() - t0 < timeout) {
     const s = await st();
@@ -24,7 +24,8 @@ async function readUntil(pred, choices = [], timeout = 20 * 60000) {
     if (s.line && s.done) { await page.waitForTimeout(Math.max(500, (s.chars / 15) * 1000)); await press('confirm'); continue; }
     await page.waitForTimeout(80);
   }
-  throw new Error('timeout ' + JSON.stringify(await st()));
+  const diag = await page.evaluate(() => { const g = window.__game.game; const l = g.scene.dlg?.line; return { overlays: g.overlays.map((o) => o.name), transitioning: g.transitioning, timeScale: g.timeScale, frame: g.frame, timer: l?.timer, shown: l?.shown, errors: g.errors.slice(-5) }; });
+  throw new Error('timeout ' + JSON.stringify(await st()) + ' ' + JSON.stringify(diag));
 }
 async function walkTo(x, y) {
   const d = await page.evaluate(([x, y]) => { const p = window.__game.game.scene.player; return Math.hypot(p.x - x, p.y - y); }, [x, y]);

@@ -78,7 +78,8 @@ export abstract class StoryScene implements Scene {
 
   // ---------------- frame
   update(dt: number) {
-    this.clock.tick(dt);
+    // a failing scripted condition must never freeze dialogue: isolate the clock
+    try { this.clock.tick(dt); } catch (e) { G.game.report(e); }
     const skipping = G.game.input.held('skip') && this.busy;
     G.game.timeScale = skipping && !this.dlg.choice ? 3 : 1;
     this.dlg.update(dt);
