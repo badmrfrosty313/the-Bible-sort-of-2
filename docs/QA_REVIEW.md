@@ -58,8 +58,12 @@ teaching montage run about 2 minutes, and can be fast-forwarded by holding C, Ct
 Measured by `tools/realtime.mjs`, a bot that plays the full game at human pace:
 it reads at about 15 characters per second, pauses 1.5 s at each choice, spends walking time
 between points of interest, and pokes a typical curious player's share of the optional objects.
-The results are in the table below, and the bot's raw timeline log is in
-[`PLAYTIME.md`](PLAYTIME.md).
+**Result: 26.6 minutes, no runtime errors.** The full beat-by-beat timeline is in
+[`PLAYTIME.md`](PLAYTIME.md). Roughly: 4.5 min of hands-on toys, 8 min of exploration and
+discovery, 9 min of cutscenes and conversations (3.5 of them the optional Rock), and 5 min of
+menus, walking and credits. A player who rushes the main path takes about 17–19 min; a completionist takes about 35–40.
+The weakest point is the proportion of reading, which the vocabulary rewards, the reactive garden and the
+stick toy only partly offset.
 
 Total authored dialogue is about 12,000 characters (about 500 lines). A single playthrough
 sees roughly 65–75% of it, because branches are mutually exclusive.
@@ -67,7 +71,7 @@ sees roughly 65–75% of it, because branches are mutually exclusive.
 ## 4. Testing
 
 - **Unit tests (vitest, 25):** saves (round trip, backups, corrupt and future-version saves, storage that throws), settings migration, achievements, dialogue markup and layout, music data integrity, input edges, sub-frame taps and rebinding capture.
-- **End-to-end tests (Playwright, 21):** every scene and checkpoint boots; title → new game → theater → creation; pause; autosave + Continue restores names, labels and phase; manual slot save and load; corrupt saves; achievement persistence; every naming option for cow, lion and elephant; Rock-aware turtle options; eagle ordering and the four Jeffs; Rock resume at both LEAVE points; the serpent refusal loop; leaves → epilogue; collision bounds in four directions; **BFS reachability of every interactable**; rebinding through the real Controls menu (and the new key really drives the game); option persistence; vocabulary.
+- **End-to-end tests (Playwright, 22):** every scene and checkpoint boots; title → new game → theater → creation; pause; autosave + Continue restores names, labels and phase; manual slot save and load; corrupt saves; achievement persistence; every naming option for cow, lion and elephant; Rock-aware turtle options; eagle ordering and the four Jeffs; Rock resume at both LEAVE points; the serpent refusal loop; leaves → epilogue; collision bounds in four directions; **BFS reachability of every interactable**; rebinding through the real Controls menu (and the new key really drives the game); option persistence; vocabulary; naming the cow Grass Dog changes a later event (fetch).
 - **Full automated playthrough** (`tools/autoplay.mjs`): runs in CI on every push.
 - **Bugs found by the new tests and fixed:** key taps shorter than a frame were dropped; entering a chapter didn't record its checkpoint, so a manual save stored the wrong chapter; the ducks and frog were unreachable.
 
