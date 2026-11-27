@@ -13,6 +13,18 @@ export function runGallery(canvas: HTMLCanvasElement, page: string) {
   ctx.fillStyle = '#6aa04a';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   if (draw) { draw(ctx); return; }
+  if (page === 'icon') {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const x = c.getContext('2d')!; x.imageSmoothingEnabled = false;
+    // rounded gold frame, velvet backdrop, God portrait scaled 5x (nearest)
+    x.fillStyle = '#5a1424'; x.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 256; i++) { const l = 0.5 + Math.sin(i / 10) * 0.3; x.fillStyle = `rgb(${110 + l * 70},${16 + l * 14},${30 + l * 14})`; x.fillRect(i, 0, 1, 256); }
+    x.drawImage(portrait('god', 'happy')!, 8, 16, 240, 240);
+    x.strokeStyle = '#e8c060'; x.lineWidth = 10; x.strokeRect(5, 5, 246, 246);
+    (window as any).__icon = c.toDataURL('image/png');
+    ctx.drawImage(c, 0, 0, 256, 256);
+    return;
+  }
   if (page === 'eden') {
     import('./game/scenes/eden_map').then(({ buildEden, EDEN_W, EDEN_H }) => {
       const w = buildEden();

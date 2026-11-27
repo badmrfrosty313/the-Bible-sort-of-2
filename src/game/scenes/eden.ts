@@ -212,7 +212,9 @@ export class Eden extends StoryScene {
     I('berries', 300, 330, 12, () => T.berries(this));
     I('nest', LOC.eagleTree.x + 30, LOC.eagleTree.y + 6, 10, () => T.nest(this));
     I('pond', LOC.pond.x - 80, LOC.pond.y + 10, 16, () => T.pond(this));
-    I('river', 812, 140, 16, () => T.river(this));
+    I('river', 875, 300, 16, () => T.river(this));
+    I('falls', LOC.falls.x, LOC.falls.y + 14, 18, () => T.falls(this));
+    I('willow', LOC.pond.x - 96, LOC.pond.y - 30, 14, () => T.willow(this));
     I('log', 700, 700, 14, () => T.log(this));
     I('stump', 120, 660, 10, () => T.stump(this));
     I('boulder', 170, 700, 16, () => T.boulder(this));
@@ -222,7 +224,9 @@ export class Eden extends StoryScene {
     I('deadtree', LOC.eagleTree.x, LOC.eagleTree.y, 12, () => T.deadTree(this));
     I('blossom', 140, 520, 14, () => T.blossom(this));
     I('reeds', 830, 400, 10, () => T.reeds(this));
-    I('stones', 828, 207, 14, () => T.stones(this));
+    I('stones', 870, 221, 16, () => T.stones(this));
+    I('stones2', LOC.falls.x, 99, 16, () => T.stones(this));
+    I('stones3', 1008, 636, 16, () => T.stones(this));
     I('door', LOC.stageDoor.x, LOC.stageDoor.y, 14, () => T.stageDoor(this), () => !!G.flag('doorVisible'));
   }
 

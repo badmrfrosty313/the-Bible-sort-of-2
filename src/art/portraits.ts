@@ -290,24 +290,26 @@ function rock(): PixelCanvas {
 }
 
 export function drawRockShape(pc: PixelCanvas, cx: number, cy: number, rx: number, ry: number) {
-  const base = hex('#9a92a0');
+  // Faceted boulder: three planes (lit top, mid front, shadowed right) plus cracks.
+  const base = hex('#958da0');
+  const top = shade(base, -0.28), lit = shade(base, -0.12), mid = base, dark = shade(base, 0.22), deep = shade(base, 0.4);
   for (let y = Math.floor(cy - ry - 2); y <= cy + ry; y++)
     for (let x = Math.floor(cx - rx - 1); x <= cx + rx + 1; x++) {
       const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
-      const flat = y > cy + ry * 0.6 ? 0 : 0;
-      const d = dx * dx + (dy < 0 ? dy * dy * 1.1 : dy * dy * 0.7) + flat;
-      if (d > 1) continue;
-      const l = dx * 0.55 + dy * 0.75;
-      let c = base;
-      if (l > 0.5) c = shade(base, 0.35);
-      else if (l > 0.15) c = shade(base, 0.15);
-      else if (l < -0.5) c = shade(base, -0.3);
-      // facets
-      if (Math.abs(x - cx + (y - cy) * 0.6) < 0.6 && dy < 0.3) c = shade(c, 0.2);
+      // slightly flat-bottomed, lumpy outline
+      const lump = Math.sin(Math.atan2(dy, dx) * 3 + rx) * 0.07;
+      const d = dx * dx + (dy < 0 ? dy * dy * 1.15 : dy * dy * 0.75);
+      if (d > 1 + lump) continue;
+      let c = mid;
+      if (dy < -0.35 + dx * 0.25) c = dy < -0.62 ? top : lit; // top plane
+      else if (dx > 0.38 - dy * 0.2) c = dx > 0.72 ? deep : dark; // right plane
+      if (dy > 0.7) c = shade(c, 0.18); // contact shadow
+      // a crack or two
+      if (Math.abs(x - cx - (y - cy) * 0.5 + rx * 0.2) < 0.55 && dy > -0.3 && dy < 0.5) c = deep;
       pc.px(x, y, c);
     }
-  // moss
-  for (let i = 0; i < Math.round(rx); i++) pc.px(cx - rx * 0.6 + i * 0.7, cy - ry * 0.75 + Math.sin(i) * 1.2, i % 2 ? hex('#6aa04a') : hex('#4a8a3a'));
+  // speckle highlights on the top plane
+  for (let i = 0; i < rx; i += 3) pc.px(cx - rx * 0.4 + i, cy - ry * 0.6 + (i % 2), shade(base, -0.4));
 }
 
 function animalPortrait(kind: AnimalKind): PixelCanvas | HTMLCanvasElement {

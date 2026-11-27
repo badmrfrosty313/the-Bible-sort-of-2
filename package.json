@@ -52,10 +52,12 @@
         "portable",
         "zip"
       ],
-      "artifactName": "TheBibleSortOf-${version}-${arch}-${target}.${ext}"
+      "icon": "build/icon.png"
     },
     "portable": {
       "artifactName": "TheBibleSortOf-Portable.exe"
-    }
+    },
+    "zip": {},
+    "artifactName": "TheBibleSortOf-${version}-win-${arch}.${ext}"
   }
 }

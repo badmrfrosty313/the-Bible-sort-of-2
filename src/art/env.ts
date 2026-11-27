@@ -80,9 +80,9 @@ function trunk(pc: PixelCanvas, x: number, top: number, bottom: number, w: numbe
   pc.px(x - w / 2 - 2, bottom, shade(col, 0.3)); pc.px(x + w / 2 + 2, bottom, shade(col, 0.4));
 }
 
-export type TreeKind = 'oak' | 'apple' | 'blossom' | 'pine' | 'knowledge' | 'dead' | 'palm' | 'bigpalm';
+export type TreeKind = 'oak' | 'apple' | 'blossom' | 'pine' | 'knowledge' | 'dead' | 'palm' | 'bigpalm' | 'birch' | 'willow';
 export const TREE_SIZE: Record<TreeKind, [number, number]> = {
-  oak: [52, 64], apple: [48, 58], blossom: [48, 58], pine: [32, 60], knowledge: [96, 104], dead: [40, 56], palm: [64, 84], bigpalm: [120, 170],
+  oak: [52, 64], apple: [48, 58], blossom: [48, 58], pine: [32, 60], knowledge: [96, 104], dead: [40, 56], palm: [64, 84], bigpalm: [120, 170], birch: [40, 62], willow: [64, 66],
 };
 
 export function tree(kind: TreeKind, seed: number, frame: number): Img {
@@ -101,6 +101,34 @@ export function tree(kind: TreeKind, seed: number, frame: number): Img {
         pc.stroke(cx, h - 20, cx + 8, h - 28, 1.2, hex('#6a4430'));
         const base = kind === 'blossom' ? hex('#6aae52') : kind === 'apple' ? hex('#5a9e44') : mix(GRASS.base, hex('#3f8a46'), 0.3 + R() * 0.3);
         canopy(pc, seed, cx, h - 38, kind === 'oak' ? 22 : 19, sway, base, kind === 'apple' ? { fruit: hex('#d83a3a') } : kind === 'blossom' ? { blossoms: hex('#ffc8e0') } : {});
+        break;
+      }
+      case 'birch': {
+        // slim white trunk with dark marks, airy light-green crown
+        for (let y = h - 34; y < h - 1; y++) {
+          const x = cx + Math.round(Math.sin(y * 0.08) * 0.8);
+          pc.px(x - 1, y, hex('#f2eee6')); pc.px(x, y, hex('#e2ddd2')); pc.px(x + 1, y, hex('#b8b2a8'));
+          if ((y * 7) % 9 === 0) { pc.px(x - 1, y, hex('#3a3440')); pc.px(x, y, hex('#3a3440')); }
+        }
+        pc.stroke(cx, h - 26, cx - 6, h - 34, 0.6, hex('#d8d2c8'));
+        canopy(pc, seed + 3, cx, h - 40, 15, sway, hex('#86c050'));
+        break;
+      }
+      case 'willow': {
+        trunk(pc, cx, h - 24, h - 2, 6, hex('#6a5038'), seed);
+        const base = hex('#6aa84a');
+        canopy(pc, seed + 5, cx, h - 40, 20, sway * 0.5, base);
+        // drooping curtains of leaves that sway
+        const R2 = rng(seed + 8);
+        for (let i = 0; i < 26; i++) {
+          const x0 = cx - 24 + i * 1.9 + (R2() - 0.5) * 2;
+          const len = 14 + R2() * 14;
+          const y0 = h - 46 + Math.abs(x0 - cx) * 0.35;
+          for (let k = 0; k < len; k++) {
+            const sx = x0 + sway * (k / len) * 2 + Math.sin(k * 0.3 + i) * 0.4;
+            pc.px(sx, y0 + k, k > len - 3 ? shade(base, -0.25) : (i % 3 === 0 ? shade(base, 0.25) : base));
+          }
+        }
         break;
       }
       case 'pine': {
@@ -209,11 +237,13 @@ export function prop(kind: PropKind, seed = 1, frame = 0): Img {
       case 'smallrock': pc = new PixelCanvas(10, 8); drawRockShape(pc, 5, 4.5, 4, 3); break;
       case 'theRock': {
         // The Rock: conspicuously obvious. Gets a little sparkle so nobody misses it.
-        pc = new PixelCanvas(26, 22);
-        drawRockShape(pc, 13, 13, 11, 8);
+        pc = new PixelCanvas(34, 28);
+        drawRockShape(pc, 17, 16, 14, 10.5);
+        // a satisfied little patch of moss on top, like a hat
+        for (let i = 0; i < 9; i++) pc.px(12 + i, 7 + Math.round(Math.sin(i * 0.9)), i % 2 ? hex('#7fbf58') : hex('#5a9a48'));
         pc.outline(0.8);
-        if (f === 1) { pc.px(18, 6, hex('#ffffff')); pc.px(17, 6, hex('#fff2b8')); pc.px(19, 6, hex('#fff2b8')); pc.px(18, 5, hex('#fff2b8')); pc.px(18, 7, hex('#fff2b8')); }
-        if (f === 2) { pc.px(18, 6, hex('#fff2b8')); }
+        const sp = [[24, 8], [9, 12], [20, 5]][f % 3];
+        if (f !== 3) { pc.px(sp[0], sp[1], hex('#ffffff')); pc.px(sp[0] - 1, sp[1], hex('#fff2b8')); pc.px(sp[0] + 1, sp[1], hex('#fff2b8')); pc.px(sp[0], sp[1] - 1, hex('#fff2b8')); pc.px(sp[0], sp[1] + 1, hex('#fff2b8')); }
         return pc;
       }
       case 'log': {

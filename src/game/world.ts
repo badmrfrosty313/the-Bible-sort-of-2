@@ -2,7 +2,8 @@
 import { W, H } from '../engine/core';
 import { PixelCanvas, hex, mix, shade, fbm, rng, dither, RGBA, noise2 } from '../engine/gfx';
 import { Actor, Facing } from './actor';
-import { tree, prop, tuft, TreeKind, PropKind, paintGrass, GRASS, TREE_SIZE } from '../art/env';
+import { tree, prop, tuft, TreeKind, PropKind, GRASS, TREE_SIZE } from '../art/env';
+import { paintGrass } from '../art/terrain';
 import { drawButterfly } from '../art/animals';
 import { G } from './ctx';
 import { prompt } from './ui';
@@ -56,6 +57,11 @@ export class World {
   bounds = { x0: 8, y0: 8, x1: 0, y1: 0 };
   edgeHit?: (dir: Facing) => void;
   pollenRate = 1;
+  /** Animated effects drawn on the ground layer (waterfalls, etc). */
+  groundFx: ((ctx: CanvasRenderingContext2D, cx: number, cy: number, t: number) => void)[] = [];
+  /** Effects drawn above entities, below lighting (god rays...). */
+  overFx: ((ctx: CanvasRenderingContext2D, cx: number, cy: number, t: number) => void)[] = [];
+  dapple = true;
 
   constructor(w: number, h: number, private seed: number, painter: (pc: PixelCanvas, water: Uint8Array, walk: Uint8Array) => void) {
     this.w = w; this.h = h;
@@ -145,7 +151,7 @@ export class World {
     };
     pass(din); pass(dout);
     this.shoreDist = din;
-    const sand = hex('#e2cc8e'), sandD = hex('#c8ae72'), wet = hex('#a89060');
+    const sand = hex('#e6d39a'), sandD = hex('#cdb47c'), wet = hex('#8a7048');
     for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
       const i = y * W2 + x;
       if (m[i]) { this.walk[i] = 1; continue; }
@@ -389,6 +395,7 @@ export class World {
       const b = this.waterBox;
       ctx.drawImage(wf, b.x - cx, b.y - cy);
     }
+    for (const f of this.groundFx) f(ctx, cx, cy, this.time);
     // ground tufts / flowers
     for (const t of this.tufts) {
       if (t.x < cx - 8 || t.x > cx + W + 8 || t.y < cy - 8 || t.y > cy + H + 8) continue;
@@ -456,6 +463,19 @@ export class World {
       else ctx.fillRect(x, y, 1, 1);
     }
     ctx.globalAlpha = 1;
+    for (const f of this.overFx) f(ctx, cx, cy, this.time);
+    // dappled sunlight drifting across the garden
+    if (this.dapple) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'soft-light';
+      for (let i = 0; i < 7; i++) {
+        const x = ((i * 173 + this.time * (4 + i)) % (W + 160)) - 80, y = ((i * 97) % H) + Math.sin(this.time * 0.2 + i) * 20;
+        const g = ctx.createRadialGradient(x, y, 4, x, y, 60 + (i % 3) * 20);
+        g.addColorStop(0, 'rgba(255,236,170,0.5)'); g.addColorStop(1, 'rgba(255,236,170,0)');
+        ctx.fillStyle = g; ctx.fillRect(x - 90, y - 90, 180, 180);
+      }
+      ctx.restore();
+    }
     // lighting
     ctx.drawImage(this.light, 0, 0);
     if (this.tint) { ctx.save(); ctx.globalAlpha = this.tint.a; ctx.fillStyle = this.tint.color; ctx.globalCompositeOperation = 'multiply'; ctx.fillRect(0, 0, W, H); ctx.restore(); }

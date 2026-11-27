@@ -1019,3 +1019,24 @@ export const LEAVES_NAG = [
   '...Forever, apparently.',
   'Leaves. Please.',
 ];
+
+export async function falls(s: Eden) {
+  s.sfx('splash', { vol: 0.6 });
+  if (s.isEve) { await s.say('eve', 'A waterfall. The river just... throws itself off the edge. Bold.', { expr: 'happy' }); return; }
+  const n = G.inc('fallsTimes');
+  if (n === 1) {
+    await s.say('adam', '[w]Loud water.[/w]', { expr: 'shock' });
+    await s.say('adam', 'Water falls.', { expr: 'think' });
+    await s.wait(0.8);
+    await s.say('adam', 'Waterfall.', { expr: 'proud' });
+    await s.say('godoff', "Huh. That's actually what it's called. Well done.");
+  } else await s.say('adam', 'Waterfall. I named that.', { expr: 'proud' });
+}
+export async function willow(s: Eden) {
+  if (s.isEve) { await s.say('eve', 'A willow. It looks like it is crying. It is fine. It is just built like that.', { expr: 'sad' }); return; }
+  await s.say('adam', 'Sad tree.', { expr: 'sad' });
+  s.adam.action = 'hands';
+  await s.wait(0.8);
+  await s.say('adam', 'It is okay, sad tree.', { expr: 'happy' });
+  s.adam.action = 'none';
+}
