@@ -33,7 +33,10 @@ export class Epilogue extends StoryScene {
     await this.say('god', 'Day Eight.', { expr: 'tired' });
     await this.wait(1);
     await this.say('god', "They'll be fine. They've got clothes. They've got each other. They've got a job.", { expr: 'neutral' });
-    await this.say('god', "Adam's got a friend who is a rock.", { expr: 'happy' });
+    if (G.flag('rockDone')) await this.say('god', "Adam's got a friend who is a rock.", { expr: 'happy' });
+    const nw = G.words().length;
+    if (nw >= 20) await this.say('god', `And he knows ${nw} words now. ${nw} words! Two days ago he knew one, and it was his own name.`, { expr: 'proud' });
+    else if (nw > 3) await this.say('god', `He knows ${nw} words now. It's a start. One of them is "Jeff".`, { expr: 'tired' });
     g.eyes = 'closed';
     await this.wait(2.2);
     await this.say('god', 'This is nice.', { expr: 'happy' });
@@ -177,6 +180,7 @@ export class Credits extends StoryScene {
       ['No snakes were harmed. One was inconvenienced.', 's'],
       [''],
       [`Achievements: ${got} / ${ACHIEVEMENTS.length}`, 's'],
+      [`Words Adam learned: ${G.words().length}`, 's'],
       [`Play time: ${formatTime(G.save.playTime)}`, 's'],
       [''],
       ['NEXT TIME', 'h'],

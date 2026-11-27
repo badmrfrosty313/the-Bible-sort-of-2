@@ -54,6 +54,7 @@ export const ACHIEVEMENTS: { id: string; name: string; desc: string; secret?: bo
   { id: 'bush', name: 'Not Your Episode', desc: 'Talk to the burning bush.', secret: true },
   { id: 'modesty', name: 'Modesty Is a Process', desc: 'Make God run out of things to say about the leaves.', secret: true },
   { id: 'curious', name: 'Touched Everything', desc: 'Inspect 25 different things in Eden.' },
+  { id: 'vocab', name: 'Expanded Vocabulary', desc: 'Teach Adam 25 words.' },
   { id: 'genesis', name: 'In the Beginning... Sort Of', desc: 'Finish Genesis.' },
 ];
 

@@ -127,9 +127,10 @@ export function drawHuman(spec: HumanSpec, pose: Pose): PixelCanvas {
   const breatheUp = !pose.walking && pose.breathe > 0.5 ? 0 : 0;
   void breatheUp;
 
-  const shoulderY = hipY - 10 - tall * 0.4 + bodyBob + (pose.dir === 'side' ? 0 : 0);
-  const headCy = shoulderY - 6.5 + (pose.breathe > 0.5 && !pose.walking ? 0 : 0);
-  const breath = !pose.walking && pose.breathe > 0.5 ? 1 : 0; // shoulders rise 1px
+  const breath = !pose.walking && pose.breathe > 0.5 && !sit ? 1 : 0; // inhale: chest and head rise 1px
+  const sideBob = pose.dir === 'side' && pose.walking ? -Math.round(Math.abs(Math.cos(pose.phase)) * 1) : 0;
+  const shoulderY = hipY - 10 - tall * 0.4 + bodyBob - breath + sideBob;
+  const headCy = shoulderY - 6.5;
 
   const drawLeg = (lg: Leg, col: RGBA, colD: RGBA) => {
     pc.stroke(lg.hip[0], lg.hip[1], lg.knee[0], lg.knee[1], 1.6, col);
@@ -152,7 +153,7 @@ export function drawHuman(spec: HumanSpec, pose: Pose): PixelCanvas {
   // ---------------- arms ----------------
   type Arm = { sh: [number, number]; el: [number, number]; hand: [number, number]; near: boolean };
   const arms: Arm[] = [];
-  const shY = shoulderY + 2 - breath;
+  const shY = shoulderY + 2;
   const swing = pose.walking ? 0.5 : 0;
   const AL1 = 5, AL2 = 5;
   const mkArm = (sx: number, ang: number, elbow: number, near: boolean, dir = 1): Arm => {
@@ -207,7 +208,14 @@ export function drawHuman(spec: HumanSpec, pose: Pose): PixelCanvas {
       if (crouch) { ang = 0.4; elbow = -0.5; }
       if (sit) { ang = 0.3; elbow = -0.6; }
       const a = mkArm(sx, ang, elbow, true, dir);
-      if (shorten && act === 'none') { a.hand[1] -= shorten * 1.6; a.hand[0] += side * shorten * 0.8; a.el[1] -= shorten * 0.5; }
+      if (pose.walking && act === 'none') {
+        // forward swing: hand rises and comes in front; back swing: hand drops slightly behind the hip
+        const fwd = Math.sin(pose.phase + i * Math.PI);
+        a.hand[1] -= Math.max(0, fwd) * 3.2 - Math.max(0, -fwd) * 0.6;
+        a.hand[0] += side * (Math.max(0, fwd) * 0.6 + Math.max(0, -fwd) * 1.2);
+        a.el[1] -= Math.max(0, fwd) * 1.0;
+      }
+      void shorten;
       arms.push(a);
     }
   }
@@ -231,7 +239,7 @@ export function drawHuman(spec: HumanSpec, pose: Pose): PixelCanvas {
 
   // ---------------- torso ----------------
   const drawTorso = () => {
-    const top = Math.round(shoulderY + 1 - breath), bot = Math.round(hipY + 1);
+    const top = Math.round(shoulderY + 1), bot = Math.round(hipY + 1);
     if (isGod && sit && pose.dir === 'side') {
       const hemY = ground - 3;
       pc.poly([[cx - 4.5, top], [cx + 3.5, top], [cx + 4, hipY - 3], [cx + 10, hipY - 4], [cx + 11, hemY - 1], [cx + 7, hemY], [cx + 6, hipY + 1], [cx - 5, hipY + 1]], p.robe);
@@ -530,11 +538,14 @@ function drawHairFront(pc: PixelCanvas, spec: HumanSpec, p: Pal, pose: Pose, hx:
         }
       }
       if (!draw) continue;
-      const shadeN = dx * 0.5 + dy * 0.8;
+      const shadeN = dx * 0.55 + dy * 0.85;
       let c = p.hair;
-      if (shadeN > 0.45) c = p.hairD;
-      else if (shadeN < -0.55) c = p.hairL;
-      if ((x + y * 2) % 7 === 0) c = p.hairD; // strand texture
+      if (shadeN > 0.5) c = p.hairD;
+      // a crisp highlight arc on the crown (light from the upper left)
+      const arc = Math.hypot(dx + 0.25, dy + 0.35);
+      if (arc > 0.42 && arc < 0.62 && dx < 0.35 && dy < 0.1) c = p.hairL;
+      // a clean dark line along the bottom edge of the fringe / locks
+      if (dir === 'down' && !pc.get(x, y + 1) === false && y >= hy - 3 && pc.get(x, y + 1) === p.skin) c = p.hairD;
       pc.px(x, y, c);
     }
   // tufts

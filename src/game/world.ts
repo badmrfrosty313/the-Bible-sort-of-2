@@ -304,7 +304,14 @@ export class World {
         }
         if (p.walking) {
           this.stepT -= dt * (run ? 1.6 : 1);
-          if (this.stepT <= 0) { this.stepT = 0.28; G.game.audio.sfx('step', { vol: 0.5 }); this.onStep?.(p); }
+          if (this.stepT <= 0) {
+            this.stepT = 0.28;
+            G.game.audio.sfx('step', { vol: 0.5 });
+            this.onStep?.(p);
+            // brushing through grass tufts kicks up a few blades
+            for (const t of this.tufts) if (Math.abs(t.x - p.x) < 7 && Math.abs(t.y - p.y) < 5) { this.spawn('leaf', t.x, t.y - 3, 2, t.k >= 3 ? '#ffffff' : '#7fbf58', 4); G.game.audio.sfx('grass', { vol: 0.35 }); t.ph += 2; break; }
+            if (run) this.spawn('dust', p.x, p.y, 2, '#e8d8b0', 4);
+          }
         }
       } else p.walking = false;
       // interaction focus: nearest interactable in front of the player
@@ -351,8 +358,10 @@ export class World {
   }
 
   private updateAmbient(dt: number) {
+    const pl = this.player;
     for (const b of this.butterflies) {
       b.t += dt;
+      if (pl && Math.abs(b.x - pl.x) < 18 && Math.abs(b.y - pl.y) < 14) { const a = Math.atan2(b.y - pl.y, b.x - pl.x); b.vx += Math.cos(a) * 120 * dt; b.vy += Math.sin(a) * 120 * dt; }
       b.vx += (Math.sin(b.t * 1.3 + b.x * 0.01) * 18 - b.vx) * dt;
       b.vy += (Math.cos(b.t * 1.7 + b.y * 0.01) * 12 - b.vy) * dt;
       b.x += b.vx * dt; b.y += b.vy * dt;
@@ -485,6 +494,12 @@ export class World {
       const fx = Math.round(a.x - cx), fy = Math.round(a.y - cy - a.z - a.topY() - 8 + Math.sin(this.time * 5) * 1.5);
       ctx.fillStyle = '#22142c'; ctx.fillRect(fx - 2, fy - 1, 5, 9);
       ctx.fillStyle = '#ffe08a'; ctx.fillRect(fx - 1, fy, 3, 4); ctx.fillRect(fx - 1, fy + 5, 3, 2);
+    }
+    // teach the controls: label the first few things the player can poke
+    if (this.focus && this.controlEnabled && Number(G.save.flags.interactions ?? 0) < 5) {
+      const f = this.focus, a = f.actor;
+      const fx = Math.round((a ? a.x : f.x) - cx), fy = Math.round((a ? a.y + 4 : f.y + 4) - cy);
+      prompt(ctx, `[${G.game.input.label('confirm')}] ${a ? 'Talk' : 'Look'}`, fx, fy);
     }
     if (this.focus && this.controlEnabled && this.focus.label && !this.focus.actor) {
       const fx = this.focus.x - cx, fy = this.focus.y - cy;

@@ -5,8 +5,8 @@ import { Dialogue, SayOpts } from './dialogue';
 import { World } from './world';
 import { Actor } from './actor';
 import { G } from './ctx';
-import { drawText } from '../engine/font';
-import { drawToasts, UI } from './ui';
+import { drawText, textWidth } from '../engine/font';
+import { drawToasts, UI, panel } from './ui';
 import type { Song } from '../engine/audio';
 
 export abstract class StoryScene implements Scene {
@@ -131,6 +131,22 @@ export abstract class StoryScene implements Scene {
 
 export function drawHud(ctx: CanvasRenderingContext2D) {
   drawToasts(ctx, 1 / 60);
+  const n = G.notes[0];
+  if (n) {
+    n.t += 1 / 60;
+    const life = 2.6;
+    const a = Math.min(1, n.t * 5, (life - n.t) * 4);
+    const label = `NEW WORD: ${n.text}`;
+    const w = textWidth(label) + 34;
+    const x = 6, y = 6 + (1 - Math.min(1, n.t * 6)) * -10;
+    ctx.save(); ctx.globalAlpha = Math.max(0, a);
+    panel(ctx, x, y, w, 17, { style: 'dark' });
+    ctx.fillStyle = '#efe2c0'; ctx.fillRect(x + 6, y + 4, 9, 9); ctx.fillStyle = '#8a3a2a'; ctx.fillRect(x + 6, y + 4, 2, 9);
+    drawText(ctx, label, x + 20, y + 5, { color: UI.hi });
+    drawText(ctx, String(n.n), x + w - 6, y + 5, { align: 'right', color: UI.dim });
+    ctx.restore();
+    if (n.t > life) G.notes.shift();
+  }
   if (G.savedFlash > 0) {
     G.savedFlash -= 1 / 60;
     const a = Math.min(1, G.savedFlash * 2);

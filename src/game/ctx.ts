@@ -43,6 +43,19 @@ class Context {
     this.game.audio.sfx('achievement');
     (window as any).__achievements = this.store.achievements();
   }
+  /** Adam learns a word (once). Returns true if it was new. */
+  learn(word: string): boolean {
+    const words = this.words();
+    if (words.includes(word)) return false;
+    words.push(word);
+    this.save.flags.words = words.join('|');
+    this.notes.push({ text: word, n: words.length, t: 0 });
+    this.game.audio.sfx('pickup', { pitch: 1.3, vol: 0.6 });
+    if (words.length >= 25) this.achieve('vocab');
+    return true;
+  }
+  words(): string[] { return String(this.save.flags.words ?? '').split('|').filter(Boolean); }
+  notes: { text: string; n: number; t: number }[] = [];
   checkpoint(id: string) {
     this.save.checkpoint = id;
     this.store.saveSlot(0, this.save); // autosave

@@ -65,8 +65,9 @@ export async function cow(s: Eden) {
     await s.wait(0.5);
     await s.say('adam', 'We understand each other.', { expr: 'proud' });
   } else {
-    c.state = 'moo'; s.sfx('moo', { pitch: 0.95 }); await s.say('cow', 'Moooo.'); c.state = '';
-    await s.say('adam', 'You already told me that.', { expr: 'blank' });
+    const n = G.inc('cowRepeat');
+    c.state = 'moo'; s.sfx('moo', { pitch: 0.95 }); await s.say('cow', ['Moooo.', 'Moo.', 'Mooooooooo.', '...Moo.'][n % 4]); c.state = '';
+    await s.say('adam', ['You already told me that.', 'Moo to you also.', 'You talk a lot.', 'I know. I know.'][n % 4], { expr: n % 2 ? 'happy' : 'blank' });
   }
 }
 
@@ -116,7 +117,11 @@ export async function turtle(s: Eden) {
     await s.say('adam', 'Rock?', { expr: 'think' });
     await s.wait(1.2);
     await s.say('adam', 'Moving rock.', { expr: 'proud' });
+  } else if (F('turtleMet')) {
+    t.state = 'hide'; await s.wait(0.8); t.state = '';
+    await s.say('adam', ['Slow friend.', 'Still slow.', 'Gone? Not gone.'][G.inc('turtleRepeat') % 3], { expr: 'happy' });
   } else {
+    G.set('turtleMet');
     s.adam.action = 'crouch';
     await s.say('adam', 'Hello.', { expr: 'happy' });
     t.state = 'hide'; s.sfx('pop', { pitch: 0.6 });
@@ -239,6 +244,14 @@ export async function elephant(s: Eden) {
     return namingProgress(s);
   }
   explored('elephant');
+  if (F('elephantCounted')) {
+    const n = G.inc('elephantRepeat');
+    await trumpet();
+    await s.say('adam', ['Still five.', 'Five. I checked.', 'Too much nose.'][n % 3], { expr: 'proud' });
+    e.wander = { cx: LOC.elephant.x, cy: LOC.elephant.y, r: 40, t: 3, pause: 3 };
+    return;
+  }
+  G.set('elephantCounted');
   s.adam.facing = 'up';
   await s.wait(0.5);
   await trumpet();
@@ -288,6 +301,8 @@ export async function eagle(s: Eden) {
     return;
   }
   explored('eagle');
+  if (F('eagleMet')) { await eagleHop(s); s.adam.face(e); await s.say('adam', ['Show-off.', 'Still showing off.', 'Come DOWN.'][G.inc('eagleRepeat') % 3], { expr: 'annoyed' }); return; }
+  G.set('eagleMet');
   await s.say('adam', 'Hello.', { expr: 'happy' });
   e.state = 'screech'; s.sfx('screech'); await s.wait(0.8); e.state = '';
   s.adam.action = 'wave';
@@ -330,6 +345,7 @@ async function firstJeff(s: Eden) {
   await s.say('god', "That's Jeff.", { expr: 'happy' });
   s.god.action = 'none';
   setName(s, 'eagle', 'Jeff');
+  G.learn('Jeff');
   G.set('jeff');
   G.achieve('jeff');
   s.music(s.phase === 'naming' ? null : null);
@@ -843,6 +859,7 @@ export async function rock(s: Eden) {
     await s.say('god', 'Come on.', { expr: 'happy' });
     G.set('rockDone');
     G.achieve('rock');
+    G.learn('Rock');
     s.adam.action = 'none';
     await Promise.all([god.walkTo(god.x + 30, god.y + 6, 30), s.adam.walkTo(s.adam.x + 22, s.adam.y + 8, 30)]);
     s.adam.facing = 'left';

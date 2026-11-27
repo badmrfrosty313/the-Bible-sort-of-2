@@ -33,6 +33,8 @@ export class Eden extends StoryScene {
   inspected = new Set<string>();
   godCallT = 0;
   idleT = 0;
+  reactT = 0;
+  lionCd = 0;
 
   constructor(public cp: string = 'eden_explore') { super(); }
 
@@ -133,8 +135,18 @@ export class Eden extends StoryScene {
     finally { this.busy = false; if (!this.lockControls) this.controls = true; }
   }
   lockControls = false;
+  static WORDS: Record<string, string> = {
+    cow: 'Moo', lion: 'No', elephant: 'Five', eagle: 'Show-off', turtle: 'Slow', stick: 'Not food', puddle: 'Two Adam',
+    tree: 'Die', hole: 'Hole', mushrooms: 'Small trees', apple1: 'Apple', apple2: 'Apple', apple3: 'Apple', berries: 'Purple',
+    pond: 'Wet', river: 'Water', falls: 'Waterfall', willow: 'Sad', flowers: 'Smell', flowers2: 'Smell', sign: 'Read',
+    boulder: 'Big', unicorn: 'Horse stick', platypus: 'Beaver duck', sheep: 'Ground cloud', sheep2: 'Ground cloud', rabbit0: 'Jump', rabbit1: 'Jump',
+    rabbit2: 'Jump', rabbit3: 'Jump', duck0: 'Quack', duck1: 'Quack', duck2: 'Quack', frog: 'Ribbit', door: 'Door', bush: 'Hot', nest: 'Eggs',
+    log: 'Long rock', stump: 'Short tree', deadtree: 'Bald tree', blossom: 'Pink', reeds: 'Tall grass', stones: 'Rock friends', stones2: 'Rock friends', stones3: 'Rock friends', lionrock: 'Warm',
+  };
   inspect(id: string) {
     this.inspected.add(id);
+    if (!this.isEve && Eden.WORDS[id]) { const w = Eden.WORDS[id]; setTimeout(() => { if (!G.flag('fallen') || id === 'stick') G.learn(w); }, 0); }
+    G.inc('interactions');
     G.inc('inspected_total', 0);
     const all = new Set<string>((String(G.flag('inspectedList') ?? '')).split(',').filter(Boolean));
     all.add(id);
@@ -269,6 +281,17 @@ export class Eden extends StoryScene {
         if (!w.blocked(tx, ty, r.radius, r)) { r.walkTo(tx, ty, 90); r.doEmote('!', 0.8); }
       }
     }
+    // a reactive garden: animals notice you even when you don't press anything
+    this.reactT -= dt;
+    if (this.reactT <= 0 && !this.busy && this.controls) {
+      this.reactT = 0.5;
+      const lion = this.a.lion, near = (a: Actor, r: number) => Math.hypot(a.x - pl.x, (a.y - pl.y) * 1.3) < r;
+      if (lion && near(lion, 52) && this.lionCd <= 0) { this.lionCd = 7; lion.state = 'growl'; this.sfx('growl', { vol: 0.6 }); lion.doEmote('anger', 1.2); setTimeout(() => { if (lion.state === 'growl') lion.state = ''; }, 900); }
+      for (let i = 0; i < 3; i++) { const d = this.a[`duck${i}`]; if (d && near(d, 46) && Math.random() < 0.3) { this.sfx('quack', { pitch: 0.9 + i * 0.15, vol: 0.5 }); d.doEmote('note', 0.8); } }
+      const cow = this.a.cow; if (cow && near(cow, 40) && Math.random() < 0.08) { cow.state = 'moo'; this.sfx('moo', { vol: 0.4 }); setTimeout(() => { cow.state = ''; }, 900); }
+      if (this.a.elephant && near(this.a.elephant, 60) && Math.random() < 0.05) { this.a.elephant.state = 'trumpet'; this.sfx('trumpet', { vol: 0.35 }); setTimeout(() => { this.a.elephant.state = ''; }, 900); }
+    }
+    this.lionCd -= dt;
     // the lion naps on its rock
     const lion = this.a.lion;
     if (lion && !lion.wander && !this.busy) lion.state = Math.sin(this.clock.t * 0.4) > 0.9 ? 'growl' : '';
@@ -320,6 +343,8 @@ export class Eden extends StoryScene {
     if (G.flag('fallen') && !this.isEve) it.push({ id: 'leaves', name: G.flag('leaves') ? 'Leaves (worn)' : 'Leaves', desc: 'Large, sturdy fig leaves. Fashion has been invented.' });
     if (G.flag('ateStick')) it.push({ id: 'stickmemory', name: 'Memory of a Stick', desc: 'Not food. You learned that. Twice.' });
     if (G.flag('rockDone')) it.push({ id: 'friend', name: 'A Friend (Rock)', desc: "Not technically in your inventory. It's in your heart. It's also still over there." });
+    const words = G.words();
+    if (words.length && !this.isEve) it.push({ id: 'words', name: `Adam's Words (${words.length})`, desc: words.join(', ') + '.' });
     return it;
   }
   updateInventory() {
@@ -540,6 +565,7 @@ export class Eden extends StoryScene {
     await this.say('god', 'A job.', { expr: 'neutral' });
     await this.say('adam', 'Job.', { expr: 'blank' });
     await this.say('god', "We're going to learn that one the hard way.", { expr: 'tired' });
+    G.learn('Job');
     god.action = 'wave';
     await this.say('god', 'All of these creatures need names.', { expr: 'neutral' });
     god.action = 'none';
@@ -643,6 +669,7 @@ export class Eden extends StoryScene {
     this.sfx('chirp');
     await this.say('adam', '[w]...Adam.[/w]', { expr: 'happy' });
     this.eve.face(adam);
+    G.learn('Eve');
     await this.say('eve', "Eve. You're the one who named the eagle Jeff.", { expr: 'skeptical' });
     await this.say('adam', 'Jeff!', { expr: 'proud' });
     await this.say('eve', 'Right.', { expr: 'neutral' });
@@ -725,6 +752,7 @@ export class Eden extends StoryScene {
     adam.doEmote('!', 1.5);
     adam.action = 'cover';
     await this.say('adam', '[s]AH.[/s]', { expr: 'scared' });
+    G.learn('Naked');
     this.music(SONGS.FALL, 2);
     await this.cut(0.4);
     this.sfx('rustle'); await this.wait(0.3); this.sfx('rustle');
@@ -768,6 +796,7 @@ export class Eden extends StoryScene {
     await this.wait(1.6);
     if (this.leavesNag.i >= 4) await this.say('godtheater', 'Thank you. Was that so hard? Do not answer that.', { expr: 'tired' });
     await this.say('adam', 'Leaves.', { expr: 'proud' });
+    G.learn('Leaves');
     await this.wait(0.6);
     G.checkpoint('exile');
     await this.exile();
