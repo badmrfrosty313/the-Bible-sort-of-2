@@ -151,7 +151,7 @@ export function buildEden(): World {
   w.addTree('willow', LOC.pond.x - 96, LOC.pond.y - 30, 3);
   w.addTree('willow', LOC.pond.x + 92, LOC.pond.y + 34, 4);
   for (const [x, y] of [[835, 410], [850, 478], [985, 405], [972, 482]]) w.addProp('reeds', x, y);
-  for (const [x, y] of [[880, 430], [920, 456], [948, 420], [872, 458]]) w.addProp('lily', x, y, undefined, x);
+  for (const [x, y] of [[880, 430], [920, 456], [948, 420], [872, 458], [LOC.pond.x - 66, LOC.pond.y + 9]]) w.addProp('lily', x, y, undefined, x);
   for (const [x, y] of [[835, 220], [852, 223], [869, 219], [886, 222], [903, 220]]) w.addProp('smallrock', x, y, undefined, x);
   for (const [x, y] of [[972, 635], [990, 638], [1008, 634], [1026, 637], [1044, 635]]) w.addProp('smallrock', x, y, undefined, x);
   w.addTree('oak', 1040, 520, 14); w.addTree('blossom', 760, 620, 15); w.addTree('apple', 1060, 330, 16);

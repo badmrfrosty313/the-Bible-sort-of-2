@@ -1,7 +1,7 @@
 {
   "name": "the-bible-sort-of-2",
   "version": "0.2.0",
-  "description": "The Bible... Sort Of — an irreverent anthology game",
+  "description": "The Bible... Sort Of \u2014 an irreverent anthology game",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -11,7 +11,8 @@
     "playtest": "node tools/playtest.mjs",
     "desktop": "vite build && electron .",
     "autoplay": "node tools/autoplay.mjs test-artifacts",
-    "dist:win": "vite build && electron-builder --win portable zip --x64 --publish never"
+    "dist:win": "vite build && electron-builder --win portable zip --x64 --publish never",
+    "e2e": "node tests/e2e/suite.mjs"
   },
   "repository": {
     "type": "git",

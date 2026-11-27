@@ -66,12 +66,17 @@ export class Eden extends StoryScene {
     add('platypus', animal('platypus', 'platypus', LOC.platypus.x - 30, LOC.platypus.y, 16));
     for (let i = 0; i < 4; i++) add(`rabbit${i}`, animal(`rabbit${i}`, 'rabbit', 200 + i * 140, 300 + (i % 2) * 300, 50)).speed = 30;
     for (let i = 0; i < 3; i++) {
-      const d = add(`duck${i}`, animal(`duck${i}`, 'duck', LOC.pond.x - 30 + i * 22, LOC.pond.y - 10 + i * 8));
+      // the ducks paddle in a loop close to the shore, so you can actually reach them
+      const d = add(`duck${i}`, animal(`duck${i}`, 'duck', LOC.pond.x, LOC.pond.y));
       d.solid = false; d.shadow = false;
-      const cx = d.x, cy = d.y, ph = i * 2;
-      d.onUpdate = () => { d.x = cx + Math.sin(this.clock.t * 0.3 + ph) * 30; d.y = cy + Math.cos(this.clock.t * 0.25 + ph) * 12; d.facing = Math.cos(this.clock.t * 0.3 + ph) > 0 ? 'right' : 'left'; };
+      const ph = i * 2.1, sp = 0.09 + i * 0.015;
+      d.onUpdate = () => {
+        const a = this.clock.t * sp + ph;
+        d.x = LOC.pond.x + Math.cos(a) * 62; d.y = LOC.pond.y + Math.sin(a) * 34;
+        d.facing = -Math.sin(a) > 0 ? 'right' : 'left';
+      };
     }
-    add('frog', animal('frog', 'frog', 882, 422)).solid = false;
+    add('frog', animal('frog', 'frog', LOC.pond.x - 66, LOC.pond.y + 8)).solid = false;
     if (f.lionLying !== false) this.a.lion.wander = null;
 
     this.player = this.adam;
@@ -106,6 +111,7 @@ export class Eden extends StoryScene {
   protected async run() {
     const cp = this.cp;
     this.controls = false;
+    if (cp !== 'eden_intro') G.save.checkpoint = cp; // the save always knows which chapter we are in
     if (cp === 'eden_intro') { await this.intro(); }
     else if (cp === 'eve') { await this.eveCreation(); }
     else if (cp === 'serpent' && !G.flag('fallen')) { this.toEve(); this.serpent.visible = true; G.set('serpentHere'); this.phase = 'serpent'; this.music(SONGS.EDEN); }

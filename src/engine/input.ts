@@ -43,6 +43,8 @@ export function keyLabel(code: string): string {
 export class Input {
   bindings: Bindings = structuredClone(DEFAULT_BINDINGS);
   private keys = new Set<string>();
+  /** keys pressed since the last update, so taps shorter than a frame are never lost */
+  private tapped = new Set<string>();
   private down = new Set<Action>();
   private prev = new Set<Action>();
   private repeatT = new Map<Action, number>();
@@ -64,6 +66,7 @@ export class Input {
       }
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab', 'Backspace'].includes(e.code)) e.preventDefault();
       this.keys.add(e.code);
+      this.tapped.add(e.code);
       this.lastDevice = 'keyboard';
     });
     target.addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -79,9 +82,10 @@ export class Input {
     this.prev = this.down;
     this.down = new Set();
     for (const a of ACTIONS) {
-      if (this.bindings[a].some((k) => this.keys.has(k))) this.down.add(a);
+      if (this.bindings[a].some((k) => this.keys.has(k) || this.tapped.has(k))) this.down.add(a);
       if (this.virtual.has(a)) this.down.add(a);
     }
+    this.tapped.clear();
     let ax = 0, ay = 0;
     const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
     for (const p of pads) {

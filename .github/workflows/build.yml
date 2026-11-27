@@ -23,6 +23,18 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Install Chromium for end-to-end tests
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests (real game in Chromium)
+        run: node tests/e2e/suite.mjs
+      - name: Full automated Genesis playthrough
+        run: |
+          npx vite preview --port 5173 --host 127.0.0.1 &
+          sleep 3
+          node tools/autoplay.mjs test-artifacts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: playthrough-screens, path: test-artifacts, retention-days: 7 }
       - name: Publish web build to gh-pages
         uses: peaceiris/actions-gh-pages@v4
         with:
