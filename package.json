@@ -8,7 +8,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p .",
-    "playtest": "node tools/playtest.mjs"
+    "playtest": "node tools/playtest.mjs",
+    "desktop": "vite build && npx electron@33 electron/main.cjs",
+    "autoplay": "node tools/autoplay.mjs test-artifacts"
   },
   "repository": {
     "type": "git",

@@ -32,6 +32,7 @@ export class Eden extends StoryScene {
   leavesNag = { t: 0, i: 0 };
   inspected = new Set<string>();
   godCallT = 0;
+  idleT = 0;
 
   constructor(public cp: string = 'eden_explore') { super(); }
 
@@ -244,6 +245,25 @@ export class Eden extends StoryScene {
       if (d > 220) { fl.who.stop(); fl.who.x = fl.target.x - 16; fl.who.y = fl.target.y + 4; }
       fl.who.solid = false;
       if (!fl.who.moving && Math.random() < 0.002) fl.who.doEmote('heart', 1.6);
+    }
+    // idle life: the player character fidgets when left alone
+    const pl = this.player;
+    if (this.controls && !this.busy && !pl.walking && !this.dlg.active) {
+      this.idleT += dt;
+      if (this.idleT > 8 && pl.action === 'none') { pl.action = this.isEve ? 'hands' : 'stare-hand'; pl.facing = 'down'; }
+      if (this.idleT > 11 && !this.isEve && !pl.emote) pl.doEmote('...', 2);
+    } else {
+      if (this.idleT > 8 && (pl.action === 'stare-hand' || pl.action === 'hands')) pl.action = 'none';
+      this.idleT = 0;
+    }
+    // rabbits bolt when someone runs at them
+    if (inp.held('run') && pl.walking) for (let i = 0; i < 4; i++) {
+      const r = this.a[`rabbit${i}`];
+      if (r && Math.hypot(r.x - pl.x, r.y - pl.y) < 40 && !r.moving) {
+        const ang = Math.atan2(r.y - pl.y, r.x - pl.x);
+        const tx = r.x + Math.cos(ang) * 60, ty = r.y + Math.sin(ang) * 40;
+        if (!w.blocked(tx, ty, r.radius, r)) { r.walkTo(tx, ty, 90); r.doEmote('!', 0.8); }
+      }
     }
     // the lion naps on its rock
     const lion = this.a.lion;

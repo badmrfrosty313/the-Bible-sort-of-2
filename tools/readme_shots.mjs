@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 });
+const shot = (n) => page.locator('canvas').screenshot({ path: `docs/screens/${n}.png` });
+const press = async (a, ms = 50) => { await page.evaluate((x) => window.__game.press(x, true), a); await page.waitForTimeout(ms); await page.evaluate((x) => window.__game.press(x, false), a); await page.waitForTimeout(40); };
+await page.goto('http://127.0.0.1:5173/?scene=title&fresh'); await page.waitForTimeout(1500); await shot('title');
+await page.goto('http://127.0.0.1:5173/?scene=coldopen&fresh'); await page.waitForTimeout(8200); await press('confirm'); await page.waitForTimeout(2400); await shot('coldopen');
+await page.goto('http://127.0.0.1:5173/?scene=eden&arg=eden_naming&fresh'); await page.waitForTimeout(800);
+await page.evaluate(() => { const s = window.__game.game.scene; const c = s.a.cow; s.player.x = c.x - 18; s.player.y = c.y + 2; s.world.inter.find((i) => i.id === 'cow').run(); });
+await page.waitForTimeout(5500); for (let i = 0; i < 2; i++) { await press('confirm'); await page.waitForTimeout(1400); } await shot('naming');
+await page.goto('http://127.0.0.1:5173/?scene=eden&arg=leaves&fresh'); await page.waitForTimeout(6000); await shot('theatercam');
+await page.goto('http://127.0.0.1:5173/?scene=theater&fresh'); await page.waitForTimeout(5500); await shot('theater');
+await browser.close();
