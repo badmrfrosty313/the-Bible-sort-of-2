@@ -1,0 +1,32 @@
+{
+  "name": "the-bible-sort-of-2",
+  "version": "1.0.0",
+  "description": "The Bible... Sort Of — an irreverent anthology game",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
+    "playtest": "node tools/playtest.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/badmrfrosty313/the-Bible-sort-of-2.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/badmrfrosty313/the-Bible-sort-of-2/issues"
+  },
+  "homepage": "https://github.com/badmrfrosty313/the-Bible-sort-of-2#readme",
+  "devDependencies": {
+    "playwright": "^1.63.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module"
+}
