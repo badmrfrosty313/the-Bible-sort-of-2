@@ -1,0 +1,32 @@
+import { chromium } from 'playwright';
+const out = process.argv[2];
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+page.on('pageerror', (e) => console.log('pageerror:', e.message));
+await page.goto('http://127.0.0.1:5173/?scene=creation&fast&fresh');
+const ph = () => page.evaluate(() => window.__game.game.scene.phase);
+const dl = () => page.evaluate(() => window.__game.game.scene.dlg.active);
+const press = async (a, ms = 50) => { await page.evaluate((x) => window.__game.press(x, true), a); await page.waitForTimeout(ms); await page.evaluate((x) => window.__game.press(x, false), a); await page.waitForTimeout(40); };
+const waitPhase = async (p) => { for (let i = 0; i < 400; i++) { if ((await ph()) === p && !(await dl())) return; await page.waitForTimeout(50); } throw new Error('phase ' + p); };
+const shot = (n) => page.locator('canvas').screenshot({ path: `${out}${n}.png` });
+await waitPhase('switch'); await press('confirm'); await page.waitForTimeout(600); await press('cancel');
+await waitPhase('horizon'); await press('down', 200); await press('confirm');
+await waitPhase('land');
+for (const dx of [-500, 700, 400]) { await press(dx < 0 ? 'left' : 'right', Math.abs(dx)); await press('confirm', 1600); }
+await press('cancel');
+await waitPhase('plants');
+for (let i = 0; i < 14; i++) { await press(i % 2 ? 'left' : 'right', 90 + i * 12); await press('confirm'); }
+await shot('a-plants'); await press('cancel');
+await waitPhase('sun'); await press('up', 300); await press('confirm');
+await waitPhase('moon'); await press('left', 700); await press('confirm');
+await waitPhase('stars'); await press('confirm', 2500); await press('right', 400); await press('confirm', 2500); await shot('b-stars'); await press('cancel');
+await waitPhase('workshop'); await shot('c-workshop');
+await press('confirm'); await page.waitForTimeout(300); await press('right'); await press('down'); await press('right'); await press('down'); await press('right'); await press('confirm'); await page.waitForTimeout(400);
+await press('up'); await press('up'); await press('confirm'); await page.waitForTimeout(400);
+await waitPhase('clay'); await shot('d-animals');
+for (let i = 0; i < 6; i++) await press('confirm'); await shot('e-clay');
+for (let i = 0; i < 8; i++) await press('confirm');
+await waitPhase('breathe'); await press('confirm', 2600);
+await page.waitForTimeout(1000); await shot('f-adam');
+console.log('errors', await page.evaluate(() => window.__game.errors()));
+await browser.close();

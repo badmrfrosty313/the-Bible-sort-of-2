@@ -90,7 +90,10 @@ export class Dialogue {
   open = 0; // open animation 0..1
   history: { name: string; text: string }[] = [];
 
+  closedAt = -1;
   get active() { return !!this.line || !!this.choice; }
+  /** True on the frame a line/choice closed: the same key press must not also act in the world. */
+  get justClosed() { return this.closedAt === G.game.frame; }
 
   say(speakerId: string, text: string, opts: SayOpts = {}): Promise<void> {
     const speaker = SPEAKERS[speakerId] ?? { name: speakerId.toUpperCase(), voice: 200, color: UI.text };
@@ -127,6 +130,7 @@ export class Dialogue {
         G.game.audio.sfx('select');
         const r = c.resolve, i = c.index;
         this.choice = null;
+        this.closedAt = G.game.frame;
         r(i);
       }
       return;
@@ -153,7 +157,7 @@ export class Dialogue {
       const autoT = l.opts.auto ?? (G.settings.autoAdvance ? 1.2 + total * 0.03 : Infinity);
       if (inp.pressed('confirm') || (skipping && l.doneT > 0.08) || l.doneT > autoT || (G.fast && l.doneT > 0.02)) {
         if (l.page < l.pages.length - 1) { l.page++; l.shown = 0; l.done = false; }
-        else { this.line = null; l.resolve(); }
+        else { this.line = null; this.closedAt = G.game.frame; l.resolve(); }
       }
     }
   }

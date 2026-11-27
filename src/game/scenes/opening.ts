@@ -115,7 +115,7 @@ export class ColdOpen extends StoryScene {
     if (this.surf) { this.surfT -= dt; if (this.surfT <= 0) { this.surfT = 3.4; this.sfx('splash', { vol: 0.35 }); } }
     const g = this.art.god;
     if (this.sipAnim > 0) { this.sipAnim -= dt; if (this.sipAnim <= 0) { g.action = 'chair'; g.eyes = 'closed'; } }
-    if (this.canSip && !this.dlg.active && G.game.input.pressed('confirm') && this.sipAnim <= 0) {
+    if (this.canSip && !this.dlg.active && !this.dlg.justClosed && G.game.input.pressed('confirm') && this.sipAnim <= 0) {
       this.sips++; this.idle = 0;
       g.action = 'chair-sip'; g.eyes = 'happy';
       this.sipAnim = 0.9;

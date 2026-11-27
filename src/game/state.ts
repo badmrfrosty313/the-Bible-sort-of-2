@@ -85,11 +85,13 @@ export class Store {
   saveSlot(slot: number, d: SaveData): boolean {
     d.savedAt = Date.now();
     // keep a backup of the previous save so a failed/corrupt write never loses progress
-    const prev = this.ls.getItem(`tbso.save.${slot}`);
-    if (prev) try { this.ls.setItem(`tbso.save.${slot}.bak`, prev); } catch { /* ignore */ }
+    try {
+      const prev = this.ls.getItem(`tbso.save.${slot}`);
+      if (prev) this.ls.setItem(`tbso.save.${slot}.bak`, prev);
+    } catch { /* storage unavailable: the write below will report failure */ }
     return this.write(`tbso.save.${slot}`, d);
   }
-  deleteSlot(slot: number) { this.ls.removeItem(`tbso.save.${slot}`); }
+  deleteSlot(slot: number) { try { this.ls.removeItem(`tbso.save.${slot}`); } catch { /* ignore */ } }
   latest(): { slot: number; data: SaveData } | null {
     let best: { slot: number; data: SaveData } | null = null;
     for (let i = 0; i <= 3; i++) {
@@ -98,12 +100,13 @@ export class Store {
     }
     return best;
   }
-  achievements(): Record<string, number> { return this.read<Record<string, number>>('tbso.ach') ?? {}; }
+  achievements(): Record<string, number> { return this.read<Record<string, number>>('tbso.ach') ?? this.memAch; }
+  private memAch: Record<string, number> = {};
   unlock(id: string): boolean {
     const a = this.achievements();
     if (a[id]) return false;
     a[id] = Date.now();
-    this.write('tbso.ach', a);
+    if (!this.write('tbso.ach', a)) this.memAch = a;
     return true;
   }
   chaptersSeen(): string[] { return this.read<string[]>('tbso.chapters') ?? []; }

@@ -460,6 +460,12 @@ export class World {
     ctx.drawImage(this.light, 0, 0);
     if (this.tint) { ctx.save(); ctx.globalAlpha = this.tint.a; ctx.fillStyle = this.tint.color; ctx.globalCompositeOperation = 'multiply'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
     for (const a of this.actors) a.drawOverlay(ctx, cx, cy);
+    if (this.focus && this.controlEnabled && this.focus.actor && !this.focus.actor.label) {
+      const a = this.focus.actor;
+      const fx = Math.round(a.x - cx), fy = Math.round(a.y - cy - a.z - a.topY() - 8 + Math.sin(this.time * 5) * 1.5);
+      ctx.fillStyle = '#22142c'; ctx.fillRect(fx - 2, fy - 1, 5, 9);
+      ctx.fillStyle = '#ffe08a'; ctx.fillRect(fx - 1, fy, 3, 4); ctx.fillRect(fx - 1, fy + 5, 3, 2);
+    }
     if (this.focus && this.controlEnabled && this.focus.label && !this.focus.actor) {
       const fx = this.focus.x - cx, fy = this.focus.y - cy;
       const bob = Math.round(Math.sin(this.time * 5));

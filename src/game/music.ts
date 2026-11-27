@@ -37,10 +37,10 @@ export const BEACH: Song = {
   id: 'beach', bpm: 88, swing: 0.18,
   channels: [
     { inst: 'pluck', vol: 0.7, notes: arp(beachChords, ['.', 0, 2, '.', 1, 3, '.', 2, '.', 0, 2, '.', 3, '.', 1, '.']) },
-    { inst: 'bass', vol: 0.8, notes: mel('F2_3 r C3_3 r_2 F2_2 r C3_2 r_4 E2_3 r B2_3 r_2 E2_2 r B2_2 r_4 D2_3 r A2_3 r_2 D2_2 r A2_2 r_4 G2_3 r D3_3 r_2 G2_2 r D3_2 r_4') },
+    { inst: 'bass', vol: 0.8, notes: mel('F2_3 r C3_3 r_2 F2_2 r C3_2 r_2 E2_3 r B2_3 r_2 E2_2 r B2_2 r_2 D2_3 r A2_3 r_2 D2_2 r A2_2 r_2 G2_3 r D3_3 r_2 G2_2 r D3_2 r_2') },
     { inst: 'shaker', vol: 0.6, notes: hits('x.xx x.xx x.xx x.xx', 4) },
     { inst: 'kick', vol: 0.35, notes: hits('x... ...x x... ....', 4) },
-    { inst: 'flute', vol: 0.5, notes: mel('r_16 r_8 A4_2 G4_2 F4_2 E4_2 D4_8 r_8 r_16 r_8 C5_2 B4_2 A4_2 G4_2 A4_12 r_4') },
+    { inst: 'flute', vol: 0.5, notes: mel('r_16 r_8 A4_2 G4_2 F4_2 E4_2 D4_8 r_8 r_16 r_8 C5_2 B4_2 A4_2 G4_2 A4_12 r_4 r_16 r_16') },
   ],
 };
 
@@ -50,7 +50,7 @@ export const TITLE: Song = {
   channels: [
     { inst: 'pluck', vol: 0.6, notes: arp(['C3 E3 G3 B3', 'A2 C3 E3 G3', 'F2 A2 C3 E3', 'G2 B2 D3 F3'], [0, 2, 1, 3, 2, 1, 3, 2], 16) },
     { inst: 'bass', vol: 0.8, notes: mel('C2_4 G2_4 C3_4 G2_4 A1_4 E2_4 A2_4 E2_4 F1_4 C2_4 F2_4 C2_4 G1_4 D2_4 G2_2 B2_2 D3_4') },
-    { inst: 'lead', vol: 0.55, notes: mel('E5_4 D5_2 C5_2 G4_6 r_2 A4_2 C5_2 E5_4 D5_6 r_2 C5_2 A4_2 F4_6 r_2 G4_2 B4_2 D5_4 C5_2 B4_2 G4_4') },
+    { inst: 'lead', vol: 0.55, notes: mel('E5_4 D5_2 C5_2 G4_6 r_2 A4_2 C5_2 E5_4 D5_6 r_2 C5_2 A4_2 F4_6 r_2 G4_2 B4_2 D5_4 C5_2 B4_2 G4_4 r_4') },
     { inst: 'shaker', vol: 0.5, notes: hits('x.x. x.xx x.x. x.xx', 4) },
     { inst: 'kick', vol: 0.4, notes: hits('x... ..x. x... ....', 4) },
     { inst: 'snare', vol: 0.2, notes: hits('.... x... .... x...', 4) },
@@ -62,7 +62,7 @@ export const THEATER: Song = {
   id: 'theater', bpm: 104,
   channels: [
     { inst: 'organ', vol: 0.6, notes: pad(['C3 G3 C4 E4', 'F3 A3 C4 F4', 'G3 B3 D4 G4', 'C3 G3 C4 E4']) },
-    { inst: 'brass', vol: 0.7, notes: mel('G4_2 G4_1 r_1 C5_6 r_2 E5_2 D5_2 C5_4 A4_2 C5_2 F5_6 r_2 E5_2 D5_2 B4_6 r_2 D5_2 B4_2 G4_4 C5_8 E5_4 C5_4') },
+    { inst: 'brass', vol: 0.7, notes: mel('G4_2 G4_1 r_1 C5_6 r_2 E5_2 D5_2 C5_4 A4_2 C5_2 F5_6 r_2 E5_2 D5_2 B4_6 r_2 D5_2 B4_2 G4_4 C5_8 C5_4') },
     { inst: 'tri', vol: 0.7, notes: mel('C2_4 G2_4 C2_4 G2_4 F2_4 C3_4 F2_4 C3_4 G2_4 D3_4 G2_4 D3_4 C2_4 G2_4 C3_8') },
     { inst: 'snare', vol: 0.25, notes: hits('.... .... .... x.xx', 4) },
     { inst: 'kick', vol: 0.4, notes: hits('x... x... x... x...', 4) },
@@ -113,7 +113,7 @@ export const SERPENT: Song = {
     { inst: 'pluck', vol: 0.4, notes: arp(['D3 F3 A3 C4', 'D3 F3 A3 C4', 'G2 B2 F3 A3', 'A2 C#3 G3 Bb3'], ['.', '.', 0, '.', '.', '.', 2, 3, '.', '.', '.', '.', '.', 1, '.', '.']) },
     { inst: 'hat', vol: 0.45, notes: hits('x.xx x.xx x.xx x.xx', 4) },
     { inst: 'kick', vol: 0.3, notes: hits('x... .... ..x. ....', 4) },
-    { inst: 'flute', vol: 0.4, notes: mel('r_8 A4_2 C5_2 D5_2 F5_6 E5_2 D5_2 C5_2 A4_6 r_8 G4_2 Bb4_2 D5_4 C#5_4 r_4 A4_12 r_4') },
+    { inst: 'flute', vol: 0.4, notes: mel('r_4 A4_2 C5_2 D5_2 F5_6 E5_2 D5_2 C5_2 A4_6 r_8 G4_2 Bb4_2 D5_4 C#5_4 r_4 A4_8 r_4') },
   ],
 };
 

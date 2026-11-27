@@ -228,7 +228,7 @@ export class Creation extends StoryScene {
     this.sparkles = this.sparkles.filter((s) => (s.t += dt) < 0.8);
     const lt = this.lightOn ? 1 : 0;
     this.light += (lt - this.light) * Math.min(1, dt * (G.settings.reduceFlashing ? 2 : 10));
-    const c = inp.pressed('confirm') && !this.dlg.active;
+    const c = inp.pressed('confirm') && !this.dlg.active && !this.dlg.justClosed;
     switch (this.phase) {
       case 'switch':
         if (c) {
@@ -315,8 +315,9 @@ export class Creation extends StoryScene {
     if (inp.nav('up')) { w.slot = (w.slot + 2) % 3; this.sfx('cursor'); }
     if (inp.nav('right')) { w.sel[w.slot] = (w.sel[w.slot] + 1) % 3; this.sfx('cursor'); }
     if (inp.nav('left')) { w.sel[w.slot] = (w.sel[w.slot] + 2) % 3; this.sfx('cursor'); }
-    if (inp.pressed('confirm')) this.create();
+    if (inp.pressed('confirm') && !this.dlg.justClosed && !this.creating) { this.creating = true; this.create().finally(() => (this.creating = false)); }
   }
+  creating = false;
   async create() {
     const [h, b, t] = this.workshop.sel;
     const key = `${h}${b}${t}`;
@@ -419,7 +420,10 @@ export class Creation extends StoryScene {
         ctx.fillStyle = 'rgba(40,70,90,0.55)'; ctx.fillRect(x, sl, 1, Math.min(H - sl, Math.round(h * 1.4) + 6));
       }
       // night tint over land
-      if (this.night > 0) { ctx.fillStyle = `rgba(20,20,60,${this.night * 0.45})`; ctx.fillRect(0, Math.round(sea) - 70, W, H); }
+      if (this.night > 0) {
+        ctx.fillStyle = `rgba(20,20,60,${this.night * 0.45})`;
+        for (let x = 0; x < W; x++) { const h = this.terrain[x]; if (h > 0.5) ctx.fillRect(x, Math.round(sea - h), 1, Math.round(h) + 1); }
+      }
     }
     // plants
     for (const p of this.plants) {

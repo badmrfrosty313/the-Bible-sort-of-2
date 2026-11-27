@@ -45,7 +45,7 @@ export class Audio {
   reverbSend!: GainNode;
   vol = { master: 0.8, music: 0.6, sfx: 0.8, voice: 0.7 };
   private noiseBuf: AudioBuffer | null = null;
-  private song: { def: Song; parsed: { ch: Channel; notes: ParsedNote[] }[]; length: number; start: number; nextStep: number; gain: GainNode } | null = null;
+  private song: { def: Song; parsed: { ch: Channel; notes: ParsedNote[]; len: number }[]; length: number; start: number; nextStep: number; gain: GainNode } | null = null;
   private fading: GainNode[] = [];
   currentSong = '';
   muted = false;
@@ -201,11 +201,11 @@ export class Audio {
 
   // ---------- music ----------
   play(def: Song | null, fade = 0.6) {
-    if (!def) { this.stopMusic(fade); return; }
-    if (this.currentSong === def.id && this.song) return;
-    this.currentSong = def.id;
-    if (!this.ctx) { this.pendingSong = def; return; }
+    if (!def) { this.pendingSong = null; this.stopMusic(fade); return; }
+    if (this.currentSong === def.id && (this.song || !this.ctx)) return;
+    if (!this.ctx) { this.pendingSong = def; this.currentSong = def.id; return; }
     this.stopMusic(fade);
+    this.currentSong = def.id;
     const c = this.ctx;
     const gain = c.createGain();
     gain.gain.setValueAtTime(0.0001, c.currentTime);
@@ -213,7 +213,7 @@ export class Audio {
     gain.connect(this.musicBus);
     const parsed = def.channels.map((ch) => ({ ch, ...parseChannel(ch.notes) }));
     const length = Math.max(...parsed.map((p) => p.length));
-    this.song = { def, parsed: parsed.map((p) => ({ ch: p.ch, notes: p.notes })), length, start: c.currentTime + 0.08, nextStep: 0, gain };
+    this.song = { def, parsed: parsed.map((p) => ({ ch: p.ch, notes: p.notes, len: Math.max(1, p.length) })), length, start: c.currentTime + 0.08, nextStep: 0, gain };
   }
   stopMusic(fade = 0.6) {
     if (!this.ctx || !this.song) { this.song = null; this.currentSong = ''; return; }
@@ -241,7 +241,7 @@ export class Audio {
       if (t > horizon) break;
       for (const p of s.parsed)
         for (const n of p.notes)
-          if (n.step === local && (n.freq || ['kick', 'snare', 'hat', 'shaker'].includes(p.ch.inst)))
+          if (n.step === s.nextStep % p.len && (n.freq || ['kick', 'snare', 'hat', 'shaker'].includes(p.ch.inst)))
             this.playNote(p.ch.inst, n.freq * Math.pow(2, p.ch.oct ?? 0), t, n.len * stepDur * 0.95, p.ch.vol ?? 1, s.gain);
       s.nextStep++;
     }

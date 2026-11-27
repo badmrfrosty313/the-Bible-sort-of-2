@@ -1,6 +1,6 @@
 // The Garden of Eden: Adam's introduction through the Fall and the exile.
 import { W, H } from '../../engine/core';
-import { drawText } from '../../engine/font';
+import { drawText, textWidth } from '../../engine/font';
 import { StoryScene } from '../story';
 import { G } from '../ctx';
 import { SONGS } from '../music';
@@ -106,7 +106,14 @@ export class Eden extends StoryScene {
     if (cp === 'eden_intro') { await this.intro(); }
     else if (cp === 'eve') { await this.eveCreation(); }
     else if (cp === 'serpent' && !G.flag('fallen')) { this.toEve(); this.serpent.visible = true; G.set('serpentHere'); this.phase = 'serpent'; this.music(SONGS.EDEN); }
-    else if (cp === 'fall' || cp === 'leaves') { await this.startLeaves(); }
+    else if (cp === 'fall' || cp === 'leaves') {
+      // resuming: stage everyone near the tree, God back in his theater
+      this.adam.x = LOC.tree.x - 20; this.adam.y = LOC.tree.y + 60;
+      this.eve.visible = true; this.eve.x = LOC.tree.x + 40; this.eve.y = LOC.tree.y + 70; this.eve.facing = 'left';
+      G.set('godLeft'); G.set('doorVisible'); this.god.visible = false; this.showDoor();
+      this.world!.snapCamera();
+      await this.startLeaves();
+    }
     else if (cp === 'exile') { await this.exile(); return; }
     else if (cp === 'eve_day') { this.toEve(); this.phase = 'eveDay'; this.music(SONGS.EDEN); }
     else if (cp === 'eden_naming' || G.flag('namingStarted')) { this.phase = 'naming'; G.set('namingStarted'); this.music(SONGS.NAMING); }
@@ -242,7 +249,7 @@ export class Eden extends StoryScene {
     const lion = this.a.lion;
     if (lion && !lion.wander && !this.busy) lion.state = Math.sin(this.clock.t * 0.4) > 0.9 ? 'growl' : '';
     // interaction
-    if (this.controls && !this.busy && !this.dlg.active && !this.inventory.open) {
+    if (this.controls && !this.busy && !this.dlg.active && !this.dlg.justClosed && !this.inventory.open) {
       if (inp.pressed('confirm') && w.focus) w.focus.run();
       else if (inp.pressed('inventory')) { this.inventory.open = true; this.inventory.index = 0; this.sfx('select'); }
     } else if (this.inventory.open) this.updateInventory();
@@ -321,7 +328,7 @@ export class Eden extends StoryScene {
         this.camGod.talking = tc.t < 1.5;
         drawTheaterCam(ctx, x, y, this.clock.t, this.camGod, this.camBeach);
         const text = tc.lines[0];
-        const tw = Math.min(220, text.length * 5 + 16);
+        const tw = Math.min(300, Math.max(textWidth(text), textWidth('GOD (from the theater)')) + 14);
         panel(ctx, x + 118 - tw, y + 74, tw, 26, { style: 'dark' });
         drawText(ctx, 'GOD (from the theater)', x + 118 - tw + 6, y + 77, { color: '#ffe08a' });
         drawText(ctx, text, x + 118 - tw + 6, y + 88, { color: UI.text });
@@ -713,7 +720,8 @@ export class Eden extends StoryScene {
     this.eve.visible = true;
     if (this.eve.x < 0) { this.eve.x = this.adam.x + 50; this.eve.y = this.adam.y + 10; }
     this.serpent.visible = true;
-    this.world!.tint = { color: '#7a6aa0', a: 0.25 };
+    this.world!.tint = { color: '#7a6aa0', a: 0.32 };
+    this.world!.pollenRate = 0.2;
     this.toAdam();
     this.phase = 'leaves';
     G.checkpoint('leaves');
