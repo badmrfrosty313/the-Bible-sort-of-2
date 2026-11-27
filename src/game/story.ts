@@ -24,6 +24,8 @@ export abstract class StoryScene implements Scene {
   noPause = false;
   hint: { text: string; t: number } | null = null;
   started = false;
+  /** where dialogue boxes go by default in this scene (keep the action visible) */
+  dialogueSide: 'top' | 'bottom' = 'bottom';
 
   enter() {
     this.clock = new Clock();
@@ -42,7 +44,13 @@ export abstract class StoryScene implements Scene {
   say(who: string, text: string, opts: SayOpts = {}) {
     const actor = this.actorFor(who);
     if (actor) actor.talking = true;
-    return this.dlg.say(who, text, opts).then(() => { if (actor) actor.talking = false; });
+    let side = this.dialogueSide;
+    if (this.world && !opts.side) {
+      // keep the action visible: if the speaker (or the player) is low on screen, talk from the top
+      const a = actor ?? this.world.player;
+      if (a && a.visible && a.y - this.world.cam.y > 270 - 92) side = 'top';
+    }
+    return this.dlg.say(who, text, { side, ...opts }).then(() => { if (actor) actor.talking = false; });
   }
   /** Map speaker ids to world actors so their sprites animate while speaking. */
   actorFor(who: string): Actor | undefined {

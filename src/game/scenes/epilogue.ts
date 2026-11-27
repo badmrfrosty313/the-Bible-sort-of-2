@@ -14,6 +14,7 @@ import { ACHIEVEMENTS, formatTime } from '../state';
 import { UI } from '../ui';
 
 export class Epilogue extends StoryScene {
+  dialogueSide = 'top' as const;
   name = 'epilogue';
   art = new BeachArt();
   cherub = { x: W + 30, y: 150, visible: false };

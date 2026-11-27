@@ -91,6 +91,7 @@ export class Dialogue {
   history: { name: string; text: string }[] = [];
 
   closedAt = -1;
+  lastSide: 'top' | 'bottom' = 'bottom';
   get active() { return !!this.line || !!this.choice; }
   /** True on the frame a line/choice closed: the same key press must not also act in the world. */
   get justClosed() { return this.closedAt === G.game.frame; }
@@ -171,6 +172,7 @@ export class Dialogue {
     const large = G.settings.largeText;
     const bh = 70;
     const top = l.opts.side === 'top';
+    this.lastSide = top ? 'top' : 'bottom';
     const by = top ? 6 : H - bh - 6;
     const bx = 8, bw = W - 16;
     panel(ctx, bx, by, bw, bh);
@@ -180,8 +182,7 @@ export class Dialogue {
     if (hasPortrait) {
       const px = bx + 9, py = by + 11;
       ctx.fillStyle = '#120c20'; ctx.fillRect(px - 1, py - 1, PORTRAIT + 2, PORTRAIT + 2);
-      ctx.fillStyle = '#3a2a58'; ctx.fillRect(px, py, PORTRAIT, PORTRAIT);
-      ctx.fillStyle = '#4a3a6a'; ctx.fillRect(px, py, PORTRAIT, 14);
+      drawBackdrop(ctx, sp.portrait!, px, py);
       const talking = !l.done && Math.floor(G.game.time * 9) % 2 === 0;
       const img = portrait(sp.portrait!, l.opts.expr ?? 'neutral', talking);
       if (img) {
@@ -229,7 +230,7 @@ export class Dialogue {
     const w = Math.max(...c.options.map((o) => textWidth(o)), c.title ? textWidth(c.title) : 0) + 30;
     const h = c.options.length * 13 + 12 + (c.title ? 12 : 0);
     const x = c.left ? 14 : W - w - 14;
-    const y = H - 82 - h;
+    const y = this.lastSide === 'top' ? 84 : H - 82 - h;
     panel(ctx, x, y, w, h);
     let oy = y + 8;
     if (c.title) { drawText(ctx, c.title, x + w / 2, oy, { align: 'center', color: UI.dim }); oy += 12; }
@@ -242,6 +243,26 @@ export class Dialogue {
 }
 
 function flat(page: Glyph[][]): Glyph[] { return page.flat(); }
+
+const BACKDROPS: Record<string, [string, string, string]> = {
+  god: ['#f0b860', '#a05a3a', 'rays'], adam: ['#7ab85a', '#2f5a3a', 'leaves'], eve: ['#f0a0a0', '#7a3a5a', 'leaves'],
+  serpent: ['#3a8a6a', '#12302a', 'scales'], rock: ['#8a90a8', '#3a3a50', 'none'],
+};
+/** A soft, character-coloured backdrop behind each portrait. */
+function drawBackdrop(ctx: CanvasRenderingContext2D, id: string, x: number, y: number) {
+  const [a, b, pat] = BACKDROPS[id] ?? ['#6a5a8a', '#2a1f45', 'none'];
+  const g = ctx.createLinearGradient(0, y, 0, y + PORTRAIT);
+  g.addColorStop(0, a); g.addColorStop(1, b);
+  ctx.fillStyle = g; ctx.fillRect(x, y, PORTRAIT, PORTRAIT);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, PORTRAIT, PORTRAIT); ctx.clip();
+  ctx.globalAlpha = 0.18; ctx.fillStyle = '#fff6d0';
+  const t = G.game.time;
+  if (pat === 'rays') for (let i = 0; i < 8; i++) { const an = i * 0.8 + t * 0.15; ctx.beginPath(); ctx.moveTo(x + 24, y + 20); ctx.lineTo(x + 24 + Math.cos(an) * 60, y + 20 + Math.sin(an) * 60); ctx.lineTo(x + 24 + Math.cos(an + 0.25) * 60, y + 20 + Math.sin(an + 0.25) * 60); ctx.fill(); }
+  else if (pat === 'leaves') for (let i = 0; i < 9; i++) { const lx = x + ((i * 17 + t * 4) % 56) - 4, ly = y + ((i * 23) % 48); ctx.fillRect(Math.round(lx), Math.round(ly), 3, 2); ctx.fillRect(Math.round(lx) + 1, Math.round(ly) + 2, 1, 1); }
+  else if (pat === 'scales') for (let yy = 0; yy < 48; yy += 4) for (let xx = (yy / 4) % 2 ? 2 : 0; xx < 48; xx += 4) ctx.fillRect(x + xx, y + yy, 2, 1);
+  ctx.restore();
+}
 
 function layout(glyphs: Glyph[], maxW: number, linesPerPage: number): Glyph[][][] {
   // split into words keeping glyph metadata

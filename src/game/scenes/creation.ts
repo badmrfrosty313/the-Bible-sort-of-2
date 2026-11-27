@@ -10,6 +10,7 @@ import { animalFrame, AnimalKind } from '../../art/animals';
 import { humanFrame } from '../../art/sprites';
 import { ADAM } from '../../art/human';
 import { panel, UI } from '../ui';
+import { prewarm } from '../world';
 
 type Phase = 'none' | 'switch' | 'horizon' | 'land' | 'plants' | 'sun' | 'moon' | 'stars' | 'workshop' | 'clay' | 'breathe';
 
@@ -63,6 +64,7 @@ export class Creation extends StoryScene {
 
   protected async run() {
     G.checkpoint('creation');
+    import('./eden_map').then((m) => prewarm(m.buildEden));
     this.music(null);
     this.fade = 1;
     await this.fadeTo(0, 1.2);
@@ -377,6 +379,20 @@ export class Creation extends StoryScene {
     // sun & moon
     if (this.sun) { ctx.fillStyle = 'rgba(255,230,150,0.25)'; ctx.beginPath(); ctx.arc(this.sun.x, this.sun.y, 22, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe890'; ctx.beginPath(); ctx.arc(this.sun.x, this.sun.y, 13, 0, 7); ctx.fill(); ctx.fillStyle = '#fff8d0'; ctx.beginPath(); ctx.arc(this.sun.x - 3, this.sun.y - 3, 7, 0, 7); ctx.fill(); }
     if (this.moon) { ctx.fillStyle = '#eef0ff'; ctx.beginPath(); ctx.arc(this.moon.x, this.moon.y, 8, 0, 7); ctx.fill(); ctx.fillStyle = `rgba(110,170,230,${1 - this.night * 0.85})`; ctx.beginPath(); ctx.arc(this.moon.x + 4, this.moon.y - 2, 7, 0, 7); ctx.fill(); }
+    // once there is a sky: horizon glow and slow clouds
+    if (L > 0.3 && sea !== null) {
+      const sy = sea;
+      const hg = ctx.createLinearGradient(0, sy - 50, 0, sy);
+      hg.addColorStop(0, 'rgba(255,240,210,0)'); hg.addColorStop(1, `rgba(255,240,210,${0.35 * L * (1 - this.night)})`);
+      ctx.fillStyle = hg; ctx.fillRect(0, sy - 50, W, 50);
+      for (let i = 0; i < 5; i++) {
+        const cx2 = ((i * 113 + this.clock.t * (4 + i)) % (W + 120)) - 60, cy2 = 26 + ((i * 37) % Math.max(20, sy - 70));
+        const a = (0.75 - this.night * 0.6) * L;
+        ctx.fillStyle = `rgba(255,255,255,${a})`;
+        for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(cx2 + k * 9 - 13, cy2 + (k % 2) * 2, 9, 4.5, 0, 0, 7); ctx.fill(); }
+        ctx.fillStyle = `rgba(190,210,235,${a * 0.8})`; ctx.fillRect(Math.round(cx2 - 20), Math.round(cy2 + 3), 36, 2);
+      }
+    }
     // birds
     for (const b of this.birds) {
       const up = Math.sin(b.ph * 10) > 0;
@@ -398,6 +414,13 @@ export class Creation extends StoryScene {
         }
       }
       if (sea !== null) { ctx.fillStyle = `rgba(255,255,255,${0.4 * L})`; ctx.fillRect(0, Math.round(sea), W, 1); }
+    }
+    if (this.sun && sea !== null && this.night < 0.5) {
+      for (let y = Math.round(sea) + 2; y < H; y += 3) {
+        const w2 = 6 + (y - sea) * 0.25, off = Math.sin(this.clock.t * 2 + y) * 3;
+        ctx.fillStyle = `rgba(255,240,180,${0.45 - (y - sea) / H})`;
+        ctx.fillRect(Math.round(this.sun.x - w2 / 2 + off), y, Math.round(w2), 1);
+      }
     }
     if (this.phase === 'horizon') { ctx.fillStyle = '#ffe08a'; for (let x = 0; x < W; x += 6) ctx.fillRect(x, Math.round(this.seaPreview), 3, 1); }
     // fish

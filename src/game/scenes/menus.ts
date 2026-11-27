@@ -8,6 +8,7 @@ import { BeachArt } from './beach';
 import { SONGS } from '../music';
 import { ACHIEVEMENTS, formatTime, newSave, SaveData } from '../state';
 import { drawHud } from '../story';
+import { prewarm } from '../world';
 
 export const CHECKPOINT_LABEL: Record<string, string> = {
   theater_intro: 'The Theater',
@@ -57,6 +58,7 @@ export class Title implements Scene {
   confirmNew = false;
   constructor(private opts: { fromColdOpen?: boolean } = {}) {}
   enter() {
+    import('./eden_map').then((m) => prewarm(m.buildEden));
     const a = this.art.adam;
     a.visible = true; a.hanging = true; a.y = 118; a.swing = 0.25; a.action = 'none'; a.eyes = 'happy';
     this.art.god.eyes = 'tired'; this.art.god.hold = undefined; this.art.mugOnSand = true;
@@ -132,9 +134,13 @@ export class Title implements Scene {
     for (const [vx, vy] of [[sx - 4, sy + 2], [sx + 90, sy + 14], [sx + 86, sy - 2]]) { ctx.fillStyle = '#3f8a3a'; ctx.fillRect(vx, vy, 6, 3); ctx.fillStyle = '#6ab84a'; ctx.fillRect(vx + 1, vy, 3, 2); }
     if (!this.sub) {
       const mx = lx, my = 92;
+      const mh = this.menu.items.length * 12;
+      const g = ctx.createRadialGradient(mx, my + mh / 2, 10, mx, my + mh / 2, 80);
+      g.addColorStop(0, 'rgba(30,10,40,0.55)'); g.addColorStop(1, 'rgba(30,10,40,0)');
+      ctx.fillStyle = g; ctx.fillRect(mx - 90, my - 20, 180, mh + 40);
       this.menu.draw(ctx, mx, my, { align: 'center', spacing: 12, outline: '#2a1030' });
     } else this.sub.draw(ctx);
-    drawText(ctx, 'v0.1  Genesis', 4, H - 10, { color: 'rgba(255,240,220,0.55)', shadow: null });
+    drawText(ctx, 'v0.2 alpha  ·  Genesis', 4, H - 10, { color: 'rgba(255,240,220,0.55)', shadow: null });
     drawHud(ctx);
   }
 }

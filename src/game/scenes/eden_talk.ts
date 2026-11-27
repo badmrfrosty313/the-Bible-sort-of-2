@@ -887,8 +887,65 @@ export async function stick(s: Eden) {
     await s.say('adam', 'I knew that.', { expr: 'sad' });
     G.set('ateStick');
     G.achieve('roughage');
-  } else if (n === 2) await s.say('adam', 'No. I learned.', { expr: 'proud' });
-  else { await s.say('adam', '[p]...', { expr: 'think' }); await s.say('adam', 'No.', { expr: 'stern' }); }
+  } else {
+    if (n === 2) await s.say('adam', 'No. I learned.', { expr: 'proud' });
+    const c = await s.choose(['Throw the stick', 'Eat the stick (again)', 'Leave it']);
+    if (c === 1) { await s.say('adam', '[p]...', { expr: 'think' }); await s.say('adam', 'No.', { expr: 'stern' }); await s.say('godoff', 'Thank you.'); return; }
+    if (c === 2) return;
+    await throwStick(s);
+  }
+}
+
+/** A tiny physical toy. Dogs do not exist yet... unless you named the cow "Grass Dog". */
+async function throwStick(s: Eden) {
+  const w = s.world!;
+  const it = w.inter.find((i) => i.id === 'stick')!;
+  const prop = w.props.find((p) => p.sub === 'stick')!;
+  const ad = s.adam;
+  const dx = ad.facing === 'left' ? -1 : ad.facing === 'right' ? 1 : 0, dy = ad.facing === 'up' ? -1 : ad.facing === 'down' ? 1 : 0;
+  ad.action = 'armsup';
+  s.sfx('whoosh');
+  await s.wait(0.25);
+  ad.action = 'point';
+  // fly along an arc, bouncing once; stop early at anything solid
+  const x0 = prop.x, y0 = prop.y;
+  let tx = x0 + dx * 80, ty = y0 + dy * 60;
+  for (let k = 1; k <= 20; k++) { const x = x0 + ((tx - x0) * k) / 20, y = y0 + ((ty - y0) * k) / 20; if (w.blocked(x, y, 2)) { tx = x0 + ((tx - x0) * (k - 1)) / 20; ty = y0 + ((ty - y0) * (k - 1)) / 20; break; } }
+  for (let i = 1; i <= 24; i++) {
+    const t = i / 24;
+    prop.x = x0 + (tx - x0) * t; prop.y = y0 + (ty - y0) * t - Math.sin(t * Math.PI) * 22 * (dy ? 0.3 : 1);
+    if (i % 3 === 0) w.spawn('dust', prop.x, prop.y, 1, '#c8a070', 2);
+    await s.wait(1 / 40);
+  }
+  prop.x = tx; prop.y = ty; it.x = tx; it.y = ty;
+  s.sfx('thud', { vol: 0.3, pitch: 1.8 });
+  ad.action = 'none';
+  await s.wait(0.6);
+  const cow = s.a.cow;
+  if (G.save.names.cow === 'Grass Dog' && cow) {
+    cow.stop(); cow.wander = null;
+    cow.doEmote('!', 1);
+    s.sfx('moo', { pitch: 1.3 });
+    await cow.walkTo(tx, ty, 70);
+    prop.hidden = true;
+    await cow.walkTo(ad.x + (ad.x < tx ? 16 : -16), ad.y, 60);
+    prop.hidden = false; prop.x = ad.x + (ad.x < tx ? 10 : -10); prop.y = ad.y + 4; it.x = prop.x; it.y = prop.y;
+    cow.doEmote('heart', 1.5);
+    await s.say('adam', '[w]Grass Dog![/w]', { expr: 'happy' });
+    await s.say('godoff', "That's a cow. Cows don't fetch. I specifically did not make them fetch.");
+    await s.say('godoff', '[p]...I hate that this works.');
+    G.achieve('fetch');
+    G.learn('Fetch');
+    cow.wander = { cx: LOC.meadow.x, cy: LOC.meadow.y, r: 50, t: 2, pause: 3 };
+    return;
+  }
+  ad.action = 'point';
+  await s.say('adam', 'Stick. Come back.', { expr: 'stern' });
+  await s.wait(1.2);
+  ad.action = 'none';
+  await s.say('adam', 'Stick does not come back.', { expr: 'sad' });
+  if (!G.flag('stickThrown')) { G.set('stickThrown'); await s.say('godoff', "Something will, eventually. I'm working on it. It'll have four legs and a lot of enthusiasm."); }
+  G.learn('Throw');
 }
 export async function puddle(s: Eden) {
   if (s.isEve) { await s.say('eve', "A puddle. I look great. That's going to be a problem for Adam.", { expr: 'smug' }); return; }

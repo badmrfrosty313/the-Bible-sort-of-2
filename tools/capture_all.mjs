@@ -1,0 +1,73 @@
+// Captures 1920x1080 screenshots of every major scene/moment into docs/screens/.
+import { chromium } from 'playwright';
+import fs from 'fs';
+const base = process.env.BASE || 'http://127.0.0.1:5173/';
+const out = process.argv[2] || 'docs/screens';
+fs.mkdirSync(out, { recursive: true });
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 });
+page.on('pageerror', (e) => console.log('pageerror', e.message));
+const go = async (q) => { await page.goto(base + q); await page.waitForFunction(() => window.__game?.game.scene); };
+const shot = async (n) => { await page.locator('canvas').screenshot({ path: `${out}/${n}.png` }); console.log('  ', n); };
+const press = async (a, ms = 60) => { await page.evaluate((x) => window.__game.press(x, true), a); await page.waitForTimeout(ms); await page.evaluate((x) => window.__game.press(x, false), a); await page.waitForTimeout(40); };
+const ev = (f, a) => page.evaluate(f, a);
+const st = () => ev(() => { const s = window.__game.game.scene; return { busy: s.busy, phase: s.phase, line: !!s.dlg?.line, done: !!s.dlg?.line?.done, choice: !!s.dlg?.choice, name: s.name }; });
+const waitFor = async (pred, ms = 60000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await pred(await st())) return; await page.waitForTimeout(60); } throw new Error('timeout ' + JSON.stringify(await st())); };
+// advance lines until pred; choices take option 0 unless listed
+const advance = async (pred, choices = [], ms = 90000) => { const t = Date.now(); while (Date.now() - t < ms) { const s = await st(); if (await pred(s)) return; if (s.choice) { const c = choices.shift() ?? 0; for (let i = 0; i < c; i++) await press('down'); await press('confirm'); } else if (s.done) await press('confirm'); await page.waitForTimeout(60); } throw new Error('advance timeout'); };
+const run = (id) => ev((id) => { const s = window.__game.game.scene; const it = s.world.inter.find((i) => i.id === id); const a = it.actor; s.player.x = (a ? a.x : it.x) - 16; s.player.y = (a ? a.y : it.y) + 6; s.player.facing = 'right'; s.world.snapCamera(); it.run(); }, id);
+const place = (x, y, f = 'down') => ev(([x, y, f]) => { const s = window.__game.game.scene; s.player.x = x; s.player.y = y; s.player.facing = f; s.world.snapCamera(); }, [x, y, f]);
+
+await go('?scene=splash&fresh'); await page.waitForTimeout(1300); await shot('01-splash');
+await go('?scene=coldopen&fresh'); await page.waitForTimeout(8200); await press('confirm'); await page.waitForTimeout(500); await shot('02-coldopen-sip');
+await go('?scene=coldopen&fresh&fast'); await advance((s) => false, [], 2500).catch(() => {});
+await go('?scene=title&fresh'); await page.waitForTimeout(1800); await shot('04-title');
+await go('?scene=coldopen&fresh');
+await ev(() => { const s = window.__game.game.scene; s.clock.cancel(); s.letterbox(true); s.bars = 1; s.fade = 0; const a = s.art.adam; a.visible = true; a.hanging = true; a.y = 118; a.swing = 0.5; a.eyes = 'happy'; s.art.god.eyes = 'tired'; s.art.mugOnSand = false; s.say('adam', '...Adam.', { expr: 'blank' }); });
+await page.waitForTimeout(1500); await shot('03-coldopen-adam');
+await go('?scene=theater&fresh'); await page.waitForTimeout(6500); await shot('05-theater');
+// creation
+await go('?scene=creation&fresh&fast');
+const until = async (p) => waitFor((s) => s.phase === p && !s.line);
+await until('switch'); await page.waitForTimeout(300); await shot('06-creation-day1-switch');
+await press('confirm'); await waitFor((s) => !s.line); await press('cancel');
+await until('horizon'); await press('down', 250); await press('confirm');
+await until('land'); for (const [d, ms] of [['left', 600], ['right', 1200], ['left', 400]]) { await press(d, ms); await press('confirm', 1700); } await press('cancel');
+await until('plants'); for (let i = 0; i < 18; i++) { await press(i % 2 ? 'left' : 'right', 100 + i * 18); await press('confirm'); } await page.waitForTimeout(300); await shot('07-creation-day3-plants'); await press('cancel');
+await until('sun'); await press('up', 350); await press('confirm');
+await until('moon'); await press('left', 700); await press('confirm');
+await until('stars'); await press('up', 300); await press('confirm', 3000); await press('right', 500); await press('confirm', 2500); await shot('08-creation-day4-stars'); await press('cancel');
+await until('workshop'); await press('down'); await press('right'); await shot('09-creation-day5-workshop'); await press('left'); await press('up');
+await press('confirm'); await page.waitForTimeout(400); await press('right'); await press('down'); await press('right'); await press('down'); await press('right'); await press('confirm');
+await until('clay'); for (let i = 0; i < 13; i++) await press('confirm');
+await until('breathe'); await press('confirm', 2600); await page.waitForTimeout(900); await shot('10-creation-day6-adam');
+// eden
+await go('?scene=eden&arg=eden_intro&fresh'); await page.waitForTimeout(7600); await shot('11-eden-intro');
+await go('?scene=eden&arg=eden_explore&fresh'); await waitFor((s) => !s.busy);
+await place(820, 236, 'up'); await page.waitForTimeout(800); await shot('12-eden-waterfall');
+await place(520, 430, 'up'); await page.waitForTimeout(800); await shot('13-eden-tree-of-knowledge');
+await place(900, 540, 'up'); await page.waitForTimeout(800); await shot('14-eden-pond');
+await run('rock'); await advance((s) => s.choice, [], 60000); await shot('15-eden-rock-choice');
+await go('?scene=eden&arg=eden_naming&fresh'); await waitFor((s) => !s.busy);
+await run('cow'); await advance((s) => s.choice); await shot('16-eden-naming-cow');
+await go('?scene=eden&arg=eden_naming&fresh&fast'); await waitFor((s) => !s.busy);
+await ev(() => { const G = window.__game.G; G.set('eagleReady'); });
+await run('eagle'); await advance((s) => s.choice); await page.waitForTimeout(300); await shot('17-eden-first-jeff');
+await go('?scene=eden&arg=eve&fresh'); await page.waitForTimeout(13000); await shot('18-eden-eve-creation');
+await go('?scene=eden&arg=eve_day&fresh'); await waitFor((s) => !s.busy); await place(560, 470, 'up'); await page.waitForTimeout(2500); await shot('19-eden-eve-day');
+await go('?scene=eden&arg=serpent&fresh'); await waitFor((s) => !s.busy); await run('serpent'); await page.waitForTimeout(4200); await shot('20-eden-serpent');
+await go('?scene=eden&arg=serpent&fresh&fast'); await waitFor((s) => !s.busy); await run('serpent');
+await advance((s) => s.phase === 'leaves' || false, [0, 0, 0], 60000).catch(() => {});
+await go('?scene=eden&arg=leaves&fresh'); await waitFor((s) => !s.busy); await page.waitForTimeout(5200); await shot('21-eden-fall-theater-cam');
+await press('inventory'); await page.waitForTimeout(300); await shot('22-eden-inventory'); await press('cancel');
+await go('?scene=eden&arg=exile&fresh&fast'); await advance((s) => s.name === 'eden' && false, [], 2000).catch(() => {});
+await ev(() => { window.__game.G.fast = false; });
+await advance(async () => (await ev(() => window.__game.game.scene.cherub.visible)), [], 90000);
+await ev(() => { window.__game.G.fast = false; }); await page.waitForTimeout(3500); await shot('23-eden-exile-gate');
+await go('?scene=epilogue&fresh'); await page.waitForTimeout(9000); await shot('24-epilogue-day-eight');
+await go('?scene=credits&fresh'); await page.waitForTimeout(6500); await shot('25-credits-curtain-call');
+// menus
+await go('?scene=eden&arg=eden_explore&fresh'); await waitFor((s) => !s.busy); await page.waitForTimeout(800); await press('menu', 120); await page.waitForTimeout(300); await shot('26-pause');
+await press('down'); await press('down'); await press('down'); await press('confirm'); await page.waitForTimeout(300); await shot('27-options');
+await go('?scene=title&fresh'); await page.waitForTimeout(900); await press('down'); await press('confirm'); await page.waitForTimeout(300); await shot('28-chapter-select');
+await browser.close();

@@ -209,6 +209,17 @@ export function buildEden(): World {
       ctx.fillRect(Math.round(x + Math.sin(i * 7.1) * 16 * p), Math.round(y - p * 14 + p * p * 10), 1, 1);
     }
   });
+  // The Rock gets its own gentle spotlight. It has earned it.
+  w.groundFx.push((ctx, cx, cy, t) => {
+    const x = LOC.rock.x - cx, y = LOC.rock.y - cy;
+    if (x < -60 || x > 540 || y < -40 || y > 320) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'soft-light';
+    const g = ctx.createRadialGradient(x, y - 2, 4, x, y - 2, 34);
+    g.addColorStop(0, `rgba(255,240,190,${0.75 + Math.sin(t * 1.5) * 0.15})`); g.addColorStop(1, 'rgba(255,240,190,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - 40, y - 40, 80, 60);
+    ctx.restore();
+  });
   // god rays over the Tree of Knowledge
   w.overFx.push((ctx, cx, cy, t) => {
     const x = LOC.tree.x - cx, y = LOC.tree.y - cy;

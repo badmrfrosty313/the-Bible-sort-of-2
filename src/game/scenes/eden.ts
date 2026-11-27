@@ -103,7 +103,7 @@ export class Eden extends StoryScene {
       this.setCoverage(this.adam, f.leaves ? 'leaves' : 'censor');
       this.setCoverage(this.eve, 'leaves');
       this.serpent.visible = true;
-      this.world!.tint = { color: '#7a6aa0', a: 0.25 };
+      this.world!.tint = { color: '#7a6aa0', a: 0.32 }; this.world!.gloom = 1; this.world!.pollenRate = 0.2;
     }
   }
   setCoverage(a: Actor, c: Coverage) { a.spec = { ...a.spec!, coverage: c }; }
@@ -403,9 +403,31 @@ export class Eden extends StoryScene {
       });
       drawText(ctx, `${G.game.input.label('confirm')}: use   ${G.game.input.label('cancel')}: close`, x + 10, y + h2 - 12, { color: UI.dim });
     }
+    // off-screen pointer toward whatever the story wants you to find
+    const tgt = this.guideTarget();
+    if (tgt && this.controls && !this.dlg.active && !this.inventory.open) {
+      const w = this.world!;
+      const sx = tgt.x - w.cam.x, sy = tgt.y - 20 - w.cam.y;
+      if (sx < 0 || sx > W || sy < 0 || sy > H) {
+        const cxs = W / 2, cys = H / 2, a = Math.atan2(sy - cys, sx - cxs);
+        const r = Math.min((W / 2 - 18) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 18) / Math.abs(Math.sin(a) || 1e-6));
+        const px = cxs + Math.cos(a) * r, py = cys + Math.sin(a) * r;
+        const bob = Math.sin(this.clock.t * 6) * 2;
+        ctx.save(); ctx.translate(Math.round(px + Math.cos(a) * bob), Math.round(py + Math.sin(a) * bob)); ctx.rotate(a);
+        ctx.fillStyle = '#22142c'; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-6, -7); ctx.lineTo(-6, 7); ctx.fill();
+        ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(-4, -5); ctx.lineTo(-4, 5); ctx.fill();
+        ctx.restore();
+      }
+    }
     // objective line
     const obj = this.objective();
     if (obj && this.controls && !this.dlg.active && !this.inventory.open) drawText(ctx, obj, 6, H - 12, { color: 'rgba(255,240,210,0.75)', outline: '#1a0f22' });
+  }
+  guideTarget(): { x: number; y: number } | null {
+    if (this.phase === 'explore' && G.flag('godCalled') && this.god.visible) return this.god;
+    if (this.phase === 'serpent') return LOC.tree;
+    if (this.phase === 'naming' && G.flag('eagleReady') && !G.flag('jeff')) return this.a.eagle;
+    return null;
   }
   objective(): string {
     switch (this.phase) {
@@ -736,7 +758,7 @@ export class Eden extends StoryScene {
     await this.wait(1.2);
     this.sfx('thunder'); G.game.shake(5);
     this.world!.tint = { color: '#7a6aa0', a: 0.0 };
-    for (let i = 0; i <= 30; i++) { this.world!.tint.a = (i / 30) * 0.25; await this.wait(1 / 30); }
+    for (let i = 0; i <= 30; i++) { this.world!.tint.a = (i / 30) * 0.32; this.world!.gloom = i / 30; await this.wait(1 / 30); }
     // the blur glitches into censor bars
     for (let i = 0; i < 6; i++) {
       this.setCoverage(adam, i % 2 ? 'censor' : 'mosaic'); this.setCoverage(eve, i % 2 ? 'censor' : 'mosaic');
@@ -780,6 +802,7 @@ export class Eden extends StoryScene {
     this.serpent.visible = true;
     this.world!.tint = { color: '#7a6aa0', a: 0.32 };
     this.world!.pollenRate = 0.2;
+    this.world!.gloom = 1;
     this.toAdam();
     this.phase = 'leaves';
     G.checkpoint('leaves');

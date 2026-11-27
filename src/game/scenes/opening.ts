@@ -38,6 +38,7 @@ export class Splash extends StoryScene {
 }
 
 export class ColdOpen extends StoryScene {
+  dialogueSide = 'top' as const;
   name = 'coldopen';
   noPause = true;
   art = new BeachArt();

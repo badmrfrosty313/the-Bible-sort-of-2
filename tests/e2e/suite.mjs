@@ -7,7 +7,7 @@ let base = process.argv[2];
 let server;
 if (!base) {
   execSync('npx vite build', { stdio: 'ignore' });
-  server = spawn('npx', ['vite', 'preview', '--port', '4174', '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore' });
+  server = spawn('npx', ['vite', 'preview', '--port', '4174', '--strictPort', '--host', '127.0.0.1', '--bypass-lock'], { stdio: 'ignore', detached: true });
   base = 'http://127.0.0.1:4174/';
   await new Promise((r) => setTimeout(r, 2500));
 }
@@ -264,6 +264,20 @@ await test('leaves: God nags from the theater, using the leaves ends the chapter
   await settle((s) => s.name === 'epilogue', 'epilogue', [], 90000);
 });
 
+await test('naming the cow "Grass Dog" changes a later event: it fetches the thrown stick', async () => {
+  await fresh('?scene=eden&arg=eden_naming&fresh&fast');
+  await settle((s) => !s.busy, 'ready');
+  await interact('stick'); // first time: eat it
+  await interact('stick', [0]); // throw: nobody fetches
+  let a = await ev(() => Object.keys(window.__game.G.store.achievements()));
+  assert(!a.includes('fetch'), 'no fetch without a Grass Dog');
+  assert(await ev(() => window.__game.G.words().includes('Throw')), 'learned Throw');
+  await interact('cow', [1]); // Grass Dog
+  await interact('stick', [0]);
+  a = await ev(() => Object.keys(window.__game.G.store.achievements()));
+  assert(a.includes('fetch'), 'Good Boy unlocked');
+});
+
 // ---------------------------------------------------------------- collision & reachability
 await test('collision: the player cannot leave the garden or walk on water', async () => {
   await fresh('?scene=eden&arg=eden_explore&fresh');
@@ -368,7 +382,7 @@ await test("Adam's vocabulary grows from curiosity and is listed in the inventor
 });
 
 await browser.close();
-server?.kill();
+if (server) { try { process.kill(-server.pid, 'SIGTERM'); } catch { /* already gone */ } }
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} e2e tests passed`);
 process.exit(failed.length ? 1 : 0);

@@ -32,6 +32,10 @@ export interface Trigger { id: string; x: number; y: number; w: number; h: numbe
 
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; kind: 'pollen' | 'leaf' | 'petal' | 'sparkle' | 'firefly' | 'dust'; c: string; ph: number }
 
+const TERRAIN_CACHE = new Map<string, { waterMask: Uint8Array; walk: Uint8Array; ground: HTMLCanvasElement; waterFrames: HTMLCanvasElement[]; waterBox: { x: number; y: number; w: number; h: number } }>();
+/** Pre-build a world's terrain during an idle moment (e.g. on the title screen). */
+export function prewarm(build: () => unknown) { setTimeout(() => { try { build(); } catch { /* ignore */ } }, 50); }
+
 export class World {
   w: number; h: number;
   ground: HTMLCanvasElement;
@@ -62,18 +66,28 @@ export class World {
   /** Effects drawn above entities, below lighting (god rays...). */
   overFx: ((ctx: CanvasRenderingContext2D, cx: number, cy: number, t: number) => void)[] = [];
   dapple = true;
+  /** 0..1: overcast, windy mood after the Fall */
+  gloom = 0;
 
   constructor(w: number, h: number, private seed: number, painter: (pc: PixelCanvas, water: Uint8Array, walk: Uint8Array) => void) {
     this.w = w; this.h = h;
     this.bounds.x1 = w - 8; this.bounds.y1 = h - 8;
-    this.waterMask = new Uint8Array(w * h);
-    this.walk = new Uint8Array(w * h);
-    const pc = new PixelCanvas(w, h);
-    paintGrass(pc, seed);
-    painter(pc, this.waterMask, this.walk);
-    this.paintShores(pc);
-    this.ground = pc.toCanvas();
-    this.buildWater();
+    const cached = TERRAIN_CACHE.get(`${seed}:${w}x${h}`);
+    if (cached) {
+      // terrain is deterministic: reuse the painted layers instead of repainting (~0.5s)
+      this.waterMask = cached.waterMask; this.walk = cached.walk.slice(); this.ground = cached.ground;
+      this.waterFrames = cached.waterFrames; this.waterBox = cached.waterBox;
+    } else {
+      this.waterMask = new Uint8Array(w * h);
+      this.walk = new Uint8Array(w * h);
+      const pc = new PixelCanvas(w, h);
+      paintGrass(pc, seed);
+      painter(pc, this.waterMask, this.walk);
+      this.paintShores(pc);
+      this.ground = pc.toCanvas();
+      this.buildWater();
+      TERRAIN_CACHE.set(`${seed}:${w}x${h}`, { waterMask: this.waterMask, walk: this.walk.slice(), ground: this.ground, waterFrames: this.waterFrames, waterBox: this.waterBox });
+    }
     this.light = this.buildLight();
     const R = rng(seed + 3);
     for (let i = 0; i < 6; i++) this.clouds.push({ x: R() * w, y: R() * h, r: 50 + R() * 60 });
@@ -372,6 +386,9 @@ export class World {
     if (Math.random() < 0.35 * this.pollenRate) {
       this.particles.push({ x: this.cam.x + Math.random() * W, y: this.cam.y + Math.random() * H, vx: 4 + Math.random() * 4, vy: -2 + Math.random() * 3, life: 0, max: 4 + Math.random() * 3, kind: 'pollen', c: Math.random() < 0.5 ? '#fff6c0' : '#ffffff', ph: Math.random() * 6 });
     }
+    if (this.gloom > 0 && Math.random() < this.gloom * 0.5) {
+      this.particles.push({ x: this.cam.x - 10, y: this.cam.y + Math.random() * H, vx: 40 + Math.random() * 30, vy: 6 + Math.random() * 8, life: 0, max: 9, kind: 'leaf', c: Math.random() < 0.5 ? '#8a9a40' : '#a8702c', ph: Math.random() * 6 });
+    }
     for (const pr of this.props) {
       if (pr.kind === 'tree' && pr.sub !== 'dead' && Math.random() < 0.004 && this.onScreen(pr.x, pr.y, 40)) {
         const blossom = pr.sub === 'blossom';
@@ -417,7 +434,7 @@ export class World {
       const x = ((c.x + this.time * 6) % (this.w + 200)) - 100 - cx;
       const y = c.y - cy;
       if (x < -c.r * 2 || x > W + c.r * 2 || y < -c.r || y > H + c.r) continue;
-      ctx.fillStyle = 'rgba(30,50,70,0.10)';
+      ctx.fillStyle = `rgba(30,40,70,${0.1 + this.gloom * 0.14})`;
       ctx.beginPath(); ctx.ellipse(x, y, c.r * 1.4, c.r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.ellipse(x + c.r * 0.6, y - c.r * 0.2, c.r * 0.8, c.r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
     }
@@ -474,7 +491,7 @@ export class World {
     ctx.globalAlpha = 1;
     for (const f of this.overFx) f(ctx, cx, cy, this.time);
     // dappled sunlight drifting across the garden
-    if (this.dapple) {
+    if (this.dapple && this.gloom < 0.5) {
       ctx.save();
       ctx.globalCompositeOperation = 'soft-light';
       for (let i = 0; i < 7; i++) {

@@ -114,8 +114,9 @@ function extras(pc: PixelCanvas, e: ExprDef, f: Face, cx: number, cy: number) {
 /** Common bust: shoulders + head, with hair layers drawn by the caller. */
 function bust(pc: PixelCanvas, skin: RGBA, cx: number, cy: number, rx: number, ry: number, body: RGBA) {
   // shoulders
-  pc.ellipse(cx, 52, 19, 10, body, 0.25, 0.15);
-  pc.rect(cx - 3, cy + ry - 4, 7, 6, shade(skin, 0.25)); // neck
+  pc.ellipse(cx, 50, 19, 11, body, 0.18, 0.12);
+  pc.rect(cx - 4, cy + ry - 5, 9, 50 - (cy + ry - 5) - 6, shade(skin, 0.12)); // neck
+  pc.rect(cx - 4, cy + ry - 5, 9, 3, shade(skin, 0.3)); // shadow under the jaw
   pc.ellipse(cx + 0.5, cy, rx, ry, skin, 0.1, 0.08);
   for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx + rx - 2; x <= cx + rx + 1; x++) if (pc.get(x, y) === skin && pc.get(x + 1, y) === 0) pc.px(x, y, shade(skin, 0.18));
   // ears
@@ -179,10 +180,14 @@ function adam(expr: Expr, talk: boolean): PixelCanvas {
   const f: Face = { skin: hex('#d99a6c'), hair: hex('#5b3420'), eye: hex('#6a4a2a') };
   const hairD = hex('#3e2214'), hairL = hex('#7a4a2c');
   const cx = 24, cy = 24;
-  // messy hair back volume
-  for (let i = 0; i < 16; i++) {
-    const a = Math.PI * (1 + i / 15);
-    pc.disc(cx + Math.cos(a) * 13, cy - 3 + Math.sin(a) * 13, 4, i % 2 ? f.hair : hairD);
+  // messy hair back volume: a dome with spiky locks fanning out
+  pc.ellipse(cx, cy - 4, 14.5, 13, hairD);
+  for (let i = 0; i < 11; i++) {
+    const a = Math.PI * (0.95 + (i / 10) * 1.1);
+    const r0 = 11, r1 = 17 + (i % 3) * 1.5;
+    const bx = cx + Math.cos(a) * r0, by = cy - 4 + Math.sin(a) * r0;
+    const tx = cx + Math.cos(a + 0.12) * r1, ty = cy - 4 + Math.sin(a + 0.12) * r1;
+    pc.poly([[bx - Math.sin(a) * 3.5, by + Math.cos(a) * 3.5], [bx + Math.sin(a) * 3.5, by - Math.cos(a) * 3.5], [tx, ty]], i % 2 ? f.hair : hairD);
   }
   bust(pc, f.skin, cx, cy, 11, 12, shade(hex('#d99a6c'), 0.05));
   // collarbone hint (he's not wearing anything; keep portrait at the shoulders)
@@ -191,10 +196,16 @@ function adam(expr: Expr, talk: boolean): PixelCanvas {
   for (let y = 6; y < cy - 3; y++) for (let x = cx - 13; x <= cx + 13; x++) {
     const dx = (x - cx) / 13, dy = (y - (cy - 4)) / 13;
     const edge = cy - 7 + ((x * 3) % 5 === 0 ? 2 : (x * 7) % 3 === 0 ? 1 : 0);
-    if (dx * dx + dy * dy <= 1 && y < edge) pc.px(x, y, (x + y * 3) % 7 === 0 ? hairL : (x + y) % 4 === 0 ? hairD : f.hair);
+    if (dx * dx + dy * dy > 1 || y >= edge) continue;
+    const arc = Math.hypot(dx + 0.3, dy + 0.25);
+    let c = f.hair;
+    if (arc > 0.52 && arc < 0.6 && dx < 0.1 && dx > -0.7) c = mix(f.hair, hairL, 0.6); // soft highlight
+    if (y >= edge - 1) c = hairD; // fringe shadow
+    if (dx > 0.55) c = hairD;
+    pc.px(x, y, c);
   }
-  // tufts
-  for (const [x, y] of [[cx - 4, 3], [cx + 2, 2], [cx + 7, 4], [cx - 9, 6]]) pc.disc(x, y + 1, 2, f.hair);
+  // fringe locks poking down over the forehead
+  for (const [x, len] of [[cx - 7, 4], [cx - 2, 5], [cx + 3, 3], [cx + 8, 4]]) pc.poly([[x - 2, cy - 8], [x + 2, cy - 8], [x + 0.5, cy - 8 + len]], f.hair);
   // beard scruff
   for (let y = cy + 5; y < cy + 13; y++) for (let x = cx - 11; x <= cx + 12; x++) {
     const dx = (x - cx - 0.5) / 11.5, dy = (y - cy) / 12.5;
@@ -224,12 +235,14 @@ function eve(expr: Expr, talk: boolean): PixelCanvas {
   // locks over the shoulders (cover chest)
   pc.poly([[cx - 12, cy], [cx - 7, cy + 6], [cx - 4, 48], [cx - 17, 48]], f.hair);
   pc.poly([[cx + 13, cy], [cx + 8, cy + 6], [cx + 5, 48], [cx + 18, 48]], f.hair);
-  for (let y = cy + 8; y < 48; y += 3) { pc.px(cx - 10, y, hairD); pc.px(cx + 11, y, hairD); pc.px(cx - 13, y + 1, hairL); }
+  for (let y = cy + 2; y < 48; y++) { pc.px(cx - 13 + Math.round(Math.sin(y * 0.3)), y, hairL); pc.px(cx + 14 + Math.round(Math.sin(y * 0.3 + 1)), y, hairD); if (y % 2) pc.px(cx - 9, y, hairD); }
   // fringe swept to one side
   for (let y = 5; y < cy - 2; y++) for (let x = cx - 13; x <= cx + 13; x++) {
     const dx = (x - cx) / 13, dy = (y - (cy - 3)) / 13;
     const edge = cy - 7 + (x - cx) * 0.35;
-    if (dx * dx + dy * dy <= 1 && y < edge) pc.px(x, y, (x + y * 2) % 9 === 0 ? hairL : (x - y) % 7 === 0 ? hairD : f.hair);
+    if (dx * dx + dy * dy > 1 || y >= edge) continue;
+    const arc = Math.hypot(dx + 0.25, dy + 0.3);
+    pc.px(x, y, arc > 0.48 && arc < 0.64 && dx < 0.4 ? hairL : y >= edge - 1 || dx > 0.6 ? hairD : f.hair);
   }
   // a flower behind the ear
   pc.disc(cx + 12, cy - 4, 2, hex('#f8f0ff')); pc.px(cx + 12, cy - 4, hex('#f0c040'));

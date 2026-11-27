@@ -153,6 +153,7 @@ export function drawDesk(ctx: CanvasRenderingContext2D, x: number, y: number, gl
 }
 
 export class Theater extends StoryScene {
+  dialogueSide = 'top' as const;
   name = 'theater';
   art = new TheaterArt();
   constructor(private mode: string = 'intro') { super(); }

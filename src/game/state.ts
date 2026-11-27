@@ -47,6 +47,7 @@ export const ACHIEVEMENTS: { id: string; name: string; desc: string; secret?: bo
   { id: 'wednesday', name: 'Wednesday', desc: 'Name a cow after a day that does not exist yet.', secret: true },
   { id: 'moving_rock', name: 'Of Course You Did', desc: 'Name the turtle Moving Rock.', secret: true },
   { id: 'roughage', name: 'Roughage', desc: 'Eat the stick. Again.', secret: true },
+  { id: 'fetch', name: 'Good Boy', desc: 'Play fetch with a Grass Dog.', secret: true },
   { id: 'reflection', name: 'Two Adam', desc: 'Meet your reflection.', secret: true },
   { id: 'edge', name: 'Under Construction', desc: 'Find the edge of the world.', secret: true },
   { id: 'unicorn', name: 'Missed the Boat', desc: 'Find the unicorn. Enjoy it while it lasts.', secret: true },
